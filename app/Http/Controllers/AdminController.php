@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Models\StokBarang;
+use App\Services\ForecastService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+
+class AdminController extends Controller
+{
+    //
+
+    public function dashboard()
+    {
+        $stats = [
+            'total_products' => Product::count(),
+            'total_transactions' => Transaction::count(),
+            'total_revenue' => Transaction::where('status_pembayaran', 'paid')->sum('total_bayar'),
+            'pending_transactions' => Transaction::where('status_pembayaran', 'pending')->count(),
+        ];
+
+        $recent_transactions = Transaction::with('user')->orderBy('created_at', 'desc')->limit(10)->get();
+        $top_products = Product::select('products.*', DB::raw('SUM(transaction_details.qty) as total_sold'))
+            ->join('transaction_details', 'products.id', '=', 'transaction_details.product_id')
+            ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
+            ->where('transactions.status_pembayaran', 'paid')
+            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.min_stok', 'products.satuan', 'products.deskripsi', 'products.gambar', 'products.created_at', 'products.updated_at')
+            ->orderBy('total_sold', 'desc')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard', compact('stats', 'recent_transactions', 'top_products'));
+    }
+
+    public function products()
+    {
+        $products = Product::orderBy('created_at', 'desc')->paginate(15);
+        return view('admin.products.index', compact('products'));
+    }
+
+    public function createProduct()
+    {
+        return view('admin.products.create');
+    }
+
+    public function storeProduct(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_produk' => 'required|string|max:150',
+            'kategori' => 'required|string|max:100',
+            'harga' => 'required|numeric|min:0',
+            'stok' => 'required|integer|min:0',
+            'satuan' => 'required|string|max:50',
+            'deskripsi' => 'nullable|string',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ]);
+
+        if ($request->hasFile('gambar')) {
+            $validated['gambar'] = $request->file('gambar')->store('products', 'public');
+        }
+
+        Product::create($validated);
+
+        return redirect()->route('admin.products')->with('success', 'Produk berhasil ditambahkan');
+    }
+
+    public function editProduct(Product $product)
+    {
+        return view('admin.products.edit', compact('product'));
+    }
+
+    public function updateProduct(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'nama_produk' => 'required|string|max:150',
+            'kategori' => 'required|string|max:100',
+            'harga' => 'required|numeric|min:0',
+            'stok' => 'required|integer|min:0',
+            'satuan' => 'required|string|max:50',
+            'deskripsi' => 'nullable|string',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ]);
+
+        if ($request->hasFile('gambar')) {
+            if ($product->gambar && Storage::disk('public')->exists($product->gambar)) {
+                Storage::disk('public')->delete($product->gambar);
+            }
+            $validated['gambar'] = $request->file('gambar')->store('products', 'public');
+        } else {
+            unset($validated['gambar']);
+        }
+
+        $product->update($validated);
+
+        return redirect()->route('admin.products')->with('success', 'Produk berhasil diperbarui');
+    }
+
+    public function destroyProduct(Product $product)
+    {
+        $product->delete();
+        return redirect()->route('admin.products')->with('success', 'Produk berhasil dihapus');
+    }
+
+    public function transactions()
+    {
+        $transactions = Transaction::with('user')->orderBy('created_at', 'desc')->paginate(20);
+        return view('admin.transactions', compact('transactions'));
+    }
+
+    public function users()
+    {
+        $users = User::orderBy('created_at', 'desc')->paginate(20);
+        return view('admin.users', compact('users'));
+    }
+
+    public function reports()
+    {
+        // Laporan Penjualan Harian
+        $daily_sales = Transaction::select(DB::raw('DATE(created_at) as date'), 
+            DB::raw('SUM(total_bayar) as total'), 
+            DB::raw('COUNT(*) as count'))
+            ->where('status_pembayaran', 'paid')
+            ->groupBy('date')
+            ->orderBy('date', 'desc')
+            ->limit(30)
+            ->get();
+
+        // Laporan Produk Terlaris
+        $best_sellers = Product::select('products.*', DB::raw('SUM(transaction_details.qty) as total_sold'))
+            ->join('transaction_details', 'products.id', '=', 'transaction_details.product_id')
+            ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
+            ->where('transactions.status_pembayaran', 'paid')
+            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.min_stok', 'products.satuan', 'products.deskripsi', 'products.gambar', 'products.created_at', 'products.updated_at')
+            ->orderBy('total_sold', 'desc')
+            ->limit(10)
+            ->get();
+
+        return view('admin.reports', compact('daily_sales', 'best_sellers'));
+    }
+
+    public function prediksiStok(ForecastService $forecastService)
+    {
+        $predictions = $forecastService->forecastDaysToStockout();
+        return view('admin.prediksi-stok', compact('predictions'));
+    }
+}
