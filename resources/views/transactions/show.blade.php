@@ -52,11 +52,6 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-lg shadow p-6 mb-6">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">Alamat Pengiriman</h2>
-        <p class="text-gray-700">{{ $transaction->alamat_pengiriman }}</p>
-    </div>
-
     <div class="bg-white rounded-lg shadow">
         <div class="p-6 border-b">
             <h2 class="text-xl font-bold text-gray-900">Detail Pesanan</h2>

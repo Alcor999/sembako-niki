@@ -20,5 +20,8 @@ class DatabaseSeeder extends Seeder
         
         // Seed Dummy Products
         $this->call(ProductSeeder::class);
+
+        // Seed Dummy Suppliers
+        $this->call(SupplierSeeder::class);
     }
 }

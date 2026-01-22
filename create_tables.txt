@@ -1,0 +1,19 @@
+dd(DB::statement('DROP TABLE IF EXISTS supplier_products'));
+dd(DB::statement('DROP TABLE IF EXISTS purchase_items'));
+dd(DB::statement('DROP TABLE IF EXISTS purchases'));
+dd(DB::statement('DROP TABLE IF EXISTS suppliers'));
+
+dd(DB::statement('
+CREATE TABLE suppliers (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nama_supplier VARCHAR(255) NOT NULL,
+    kontak VARCHAR(255) NULL,
+    alamat VARCHAR(255) NULL,
+    kota VARCHAR(100) NULL,
+    email VARCHAR(100) NULL,
+    bank_account VARCHAR(100) NULL,
+    keterangan TEXT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+'));

@@ -25,16 +25,29 @@ class AdminController extends Controller
         ];
 
         $recent_transactions = Transaction::with('user')->orderBy('created_at', 'desc')->limit(10)->get();
-        $top_products = Product::select('products.*', DB::raw('SUM(transaction_details.qty) as total_sold'))
+        $top_products = Product::select('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.satuan', DB::raw('SUM(transaction_details.qty) as total_sold'))
             ->join('transaction_details', 'products.id', '=', 'transaction_details.product_id')
             ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
             ->where('transactions.status_pembayaran', 'paid')
-            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.min_stok', 'products.satuan', 'products.deskripsi', 'products.gambar', 'products.created_at', 'products.updated_at')
+            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.satuan')
             ->orderBy('total_sold', 'desc')
             ->limit(5)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'recent_transactions', 'top_products'));
+        // Data untuk grafik revenue harian (30 hari terakhir)
+        $revenue_data = Transaction::select(DB::raw('DATE(created_at) as date'), 
+            DB::raw('SUM(total_bayar) as total'))
+            ->where('status_pembayaran', 'paid')
+            ->where('created_at', '>=', \Carbon\Carbon::now()->subDays(30))
+            ->groupBy('date')
+            ->orderBy('date', 'asc')
+            ->get();
+
+        // Format data untuk chart
+        $revenue_dates = $revenue_data->map(fn($item) => \Carbon\Carbon::parse($item->date)->format('d M'))->toArray();
+        $revenue_amounts = $revenue_data->map(fn($item) => $item->total)->toArray();
+
+        return view('admin.dashboard', compact('stats', 'recent_transactions', 'top_products', 'revenue_dates', 'revenue_amounts'));
     }
 
     public function products()
@@ -125,9 +138,9 @@ class AdminController extends Controller
             DB::raw('SUM(total_bayar) as total'), 
             DB::raw('COUNT(*) as count'))
             ->where('status_pembayaran', 'paid')
+            ->where('created_at', '>=', \Carbon\Carbon::now()->subDays(30))
             ->groupBy('date')
             ->orderBy('date', 'desc')
-            ->limit(30)
             ->get();
 
         // Laporan Produk Terlaris
@@ -147,5 +160,50 @@ class AdminController extends Controller
     {
         $predictions = $forecastService->forecastDaysToStockout();
         return view('admin.prediksi-stok', compact('predictions'));
+    }
+
+    public function profitReport()
+    {
+        // Get all products dengan profit calculation
+        $products = Product::with('suppliers')
+            ->get()
+            ->map(function($product) {
+                // Get sales data
+                $sales = DB::table('transaction_details')
+                    ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
+                    ->where('transaction_details.product_id', $product->id)
+                    ->where('transactions.status_pembayaran', 'paid')
+                    ->select(
+                        DB::raw('COUNT(*) as total_terjual'),
+                        DB::raw('SUM(transaction_details.qty) as total_qty'),
+                        DB::raw('SUM(transaction_details.subtotal) as total_revenue')
+                    )
+                    ->first();
+
+                // Get cheapest supplier
+                $cheapest_supplier = $product->suppliers()
+                    ->orderBy('hpp', 'asc')
+                    ->first();
+
+                $product->total_terjual = $sales->total_terjual ?? 0;
+                $product->total_qty = $sales->total_qty ?? 0;
+                $product->total_revenue = $sales->total_revenue ?? 0;
+                $product->hpp_modal = $cheapest_supplier ? $cheapest_supplier->pivot->hpp : 0;
+                $product->total_hpp = $product->total_qty * $product->hpp_modal;
+                $product->total_profit = $product->total_revenue - $product->total_hpp;
+                $product->profit_margin = $product->total_revenue > 0 ? round(($product->total_profit / $product->total_revenue) * 100, 2) : 0;
+
+                return $product;
+            });
+
+        // Summary profit data
+        $summary = [
+            'total_revenue' => $products->sum('total_revenue'),
+            'total_cost' => $products->sum('total_hpp'),
+            'total_profit' => $products->sum('total_profit'),
+        ];
+        $summary['profit_margin'] = $summary['total_revenue'] > 0 ? round(($summary['total_profit'] / $summary['total_revenue']) * 100, 2) : 0;
+
+        return view('admin.profit-report', compact('products', 'summary'));
     }
 }

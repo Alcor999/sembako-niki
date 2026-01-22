@@ -44,11 +44,6 @@
                         <option value="selesai" {{ $transaction->status_pengiriman == 'selesai' ? 'selected' : '' }}>Selesai</option>
                     </select>
                 </div>
-
-                <div>
-                    <label for="resi_pengiriman" class="block text-sm font-medium text-gray-700 mb-2">No. Resi Pengiriman</label>
-                    <input type="text" name="resi_pengiriman" id="resi_pengiriman" value="{{ $transaction->resi_pengiriman }}" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-green-500 focus:border-green-500" placeholder="Masukkan nomor resi">
-                </div>
             </div>
 
             <!-- Tombol WhatsApp - Hanya muncul untuk transaksi TRX dan status dikirim (setelah update) -->

@@ -61,10 +61,7 @@ class CheckoutController extends Controller
         }
         $request->session()->put($sessionKey, now());
         
-        $request->validate([
-            'alamat_pengiriman' => 'required|string',
-            'metode_pembayaran' => 'required|in:transfer,e-wallet,virtual_account',
-        ]);
+        $request->validate([]);
 
         $cart = Session::get('cart', []);
         if (empty($cart)) {
@@ -93,7 +90,7 @@ class CheckoutController extends Controller
             ];
         }
 
-        $ongkir = 15000; // Fixed ongkir
+        $ongkir = 5000; // Fixed ongkir
         $totalBayar = $total + $ongkir;
 
         // Create transaction
@@ -104,9 +101,9 @@ class CheckoutController extends Controller
             'total_harga' => $total,
             'ongkir' => $ongkir,
             'total_bayar' => $totalBayar,
-            'metode_pembayaran' => $request->metode_pembayaran,
+            'metode_pembayaran' => 'midtrans',
             'status_pembayaran' => 'pending',
-            'alamat_pengiriman' => $request->alamat_pengiriman,
+            'alamat_pengiriman' => Auth::user()->alamat,
         ]);
 
         // Create transaction details

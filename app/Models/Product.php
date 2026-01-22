@@ -43,6 +43,13 @@ class Product extends Model
         return $this->hasMany(StokBarang::class);
     }
 
+    public function suppliers()
+    {
+        return $this->belongsToMany(Supplier::class, 'supplier_products')
+            ->withPivot('hpp', 'min_order', 'delivery_days')
+            ->withTimestamps();
+    }
+
     public function getGambarUrlAttribute(): ?string
     {
         if (!$this->gambar) {

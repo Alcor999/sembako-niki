@@ -11,6 +11,8 @@ use App\Http\Controllers\StokBarangController;
 use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\PurchaseController;
 
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -64,6 +66,22 @@ Route::middleware(['auth', 'check.admin'])->prefix('admin')->name('admin.')->gro
     
     // Reports
     Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
+    
+    // Suppliers Management
+    Route::resource('suppliers', SupplierController::class);
+    Route::post('/suppliers/{supplier}/add-product', [SupplierController::class, 'addProduct'])->name('suppliers.add-product');
+    Route::delete('/suppliers/{supplier}/remove-product/{product}', [SupplierController::class, 'removeProduct'])->name('suppliers.remove-product');
+    Route::put('/suppliers/{supplier}/products/{product}/update-hpp', [SupplierController::class, 'updateProductHpp'])->name('suppliers.update-hpp');
+    
+    // Purchase Orders Management
+    Route::resource('purchases', PurchaseController::class);
+    Route::post('/purchases/{purchase}/add-item', [PurchaseController::class, 'addItem'])->name('purchases.add-item');
+    Route::delete('/purchases/{purchase}/items/{item}', [PurchaseController::class, 'removeItem'])->name('purchases.remove-item');
+    Route::put('/purchases/items/{item}/update-hpp', [PurchaseController::class, 'updateHpp'])->name('purchases.update-hpp');
+    Route::put('/purchases/{purchase}/update-status', [PurchaseController::class, 'updateStatus'])->name('purchases.update-status');
+    
+    // Profit Report
+    Route::get('/profit-report', [AdminController::class, 'profitReport'])->name('profit-report');
     
     // Update Transaction Status
     Route::put('/transactions/{transaction}/status', [TransactionController::class, 'updateStatus'])->name('transactions.updateStatus');
