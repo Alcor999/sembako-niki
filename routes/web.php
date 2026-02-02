@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\RestockController;
 
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -48,7 +49,12 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'check.admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/prediksi-stok', [AdminController::class, 'prediksiStok'])->name('prediksi-stok');
-    
+
+    // Smart Restock Recommendations
+    Route::get('/smart-restock', [RestockController::class, 'index'])->name('smart-restock');
+    Route::post('/smart-restock/generate-po', [RestockController::class, 'generatePO'])->name('smart-restock.generate-po');
+    Route::post('/smart-restock/quick/{product}', [RestockController::class, 'quickRestock'])->name('smart-restock.quick');
+
     // Products Management
     Route::get('/products', [AdminController::class, 'products'])->name('products');
     Route::get('/products/create', [AdminController::class, 'createProduct'])->name('products.create');
@@ -56,33 +62,33 @@ Route::middleware(['auth', 'check.admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/products/{product}/edit', [AdminController::class, 'editProduct'])->name('products.edit');
     Route::put('/products/{product}', [AdminController::class, 'updateProduct'])->name('products.update');
     Route::delete('/products/{product}', [AdminController::class, 'destroyProduct'])->name('products.destroy');
-    
+
     // Transactions Management
     Route::get('/transactions', [AdminController::class, 'transactions'])->name('transactions');
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
-    
+
     // Users Management
     Route::get('/users', [AdminController::class, 'users'])->name('users');
-    
+
     // Reports
     Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
-    
+
     // Suppliers Management
     Route::resource('suppliers', SupplierController::class);
     Route::post('/suppliers/{supplier}/add-product', [SupplierController::class, 'addProduct'])->name('suppliers.add-product');
     Route::delete('/suppliers/{supplier}/remove-product/{product}', [SupplierController::class, 'removeProduct'])->name('suppliers.remove-product');
     Route::put('/suppliers/{supplier}/products/{product}/update-hpp', [SupplierController::class, 'updateProductHpp'])->name('suppliers.update-hpp');
-    
+
     // Purchase Orders Management
     Route::resource('purchases', PurchaseController::class);
     Route::post('/purchases/{purchase}/add-item', [PurchaseController::class, 'addItem'])->name('purchases.add-item');
     Route::delete('/purchases/{purchase}/items/{item}', [PurchaseController::class, 'removeItem'])->name('purchases.remove-item');
     Route::put('/purchases/items/{item}/update-hpp', [PurchaseController::class, 'updateHpp'])->name('purchases.update-hpp');
     Route::put('/purchases/{purchase}/update-status', [PurchaseController::class, 'updateStatus'])->name('purchases.update-status');
-    
+
     // Profit Report
     Route::get('/profit-report', [AdminController::class, 'profitReport'])->name('profit-report');
-    
+
     // Update Transaction Status
     Route::put('/transactions/{transaction}/status', [TransactionController::class, 'updateStatus'])->name('transactions.updateStatus');
 });
