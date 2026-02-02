@@ -35,8 +35,10 @@ class AdminController extends Controller
             ->get();
 
         // Data untuk grafik revenue harian (30 hari terakhir)
-        $revenue_data = Transaction::select(DB::raw('DATE(created_at) as date'), 
-            DB::raw('SUM(total_bayar) as total'))
+        $revenue_data = Transaction::select(
+            DB::raw('DATE(created_at) as date'),
+            DB::raw('SUM(total_bayar) as total')
+        )
             ->where('status_pembayaran', 'paid')
             ->where('created_at', '>=', \Carbon\Carbon::now()->subDays(30))
             ->groupBy('date')
@@ -134,9 +136,11 @@ class AdminController extends Controller
     public function reports()
     {
         // Laporan Penjualan Harian
-        $daily_sales = Transaction::select(DB::raw('DATE(created_at) as date'), 
-            DB::raw('SUM(total_bayar) as total'), 
-            DB::raw('COUNT(*) as count'))
+        $daily_sales = Transaction::select(
+            DB::raw('DATE(created_at) as date'),
+            DB::raw('SUM(total_bayar) as total'),
+            DB::raw('COUNT(*) as count')
+        )
             ->where('status_pembayaran', 'paid')
             ->where('created_at', '>=', \Carbon\Carbon::now()->subDays(30))
             ->groupBy('date')
@@ -148,7 +152,7 @@ class AdminController extends Controller
             ->join('transaction_details', 'products.id', '=', 'transaction_details.product_id')
             ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
             ->where('transactions.status_pembayaran', 'paid')
-            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.min_stok', 'products.satuan', 'products.deskripsi', 'products.gambar', 'products.created_at', 'products.updated_at')
+            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.satuan', 'products.deskripsi', 'products.gambar', 'products.created_at', 'products.updated_at')
             ->orderBy('total_sold', 'desc')
             ->limit(10)
             ->get();
@@ -167,7 +171,7 @@ class AdminController extends Controller
         // Get all products dengan profit calculation
         $products = Product::with('suppliers')
             ->get()
-            ->map(function($product) {
+            ->map(function ($product) {
                 // Get sales data
                 $sales = DB::table('transaction_details')
                     ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
