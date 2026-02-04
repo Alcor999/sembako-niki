@@ -29,6 +29,7 @@
                     @endif
                 </p>
             </div>
+            @if($transaction->tipe_pengiriman != 'pickup')
             <div>
                 <p class="text-sm text-gray-600">Status Pengiriman</p>
                 <p class="font-semibold">
@@ -43,6 +44,41 @@
                     @endif
                 </p>
             </div>
+            @endif
+            <div>
+                <p class="text-sm text-gray-600">Metode Pembayaran</p>
+                <p class="font-semibold text-gray-900">
+                    @if($transaction->metode_pembayaran == 'cash')
+                        <span class="inline-flex items-center">
+                            <svg class="w-4 h-4 mr-1 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            Cash
+                        </span>
+                    @else
+                        <span class="inline-flex items-center">
+                            <svg class="w-4 h-4 mr-1 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                            </svg>
+                            Payment Gateway
+                        </span>
+                    @endif
+                </p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-600">Tipe Pengiriman</p>
+                <p class="font-semibold text-gray-900">
+                    @if($transaction->tipe_pengiriman == 'pickup')
+                        <span class="inline-flex items-center">
+                            <span class="mr-1">🏪</span> Ambil di Toko
+                        </span>
+                    @else
+                        <span class="inline-flex items-center">
+                            <span class="mr-1">🚚</span> Dikirim
+                        </span>
+                    @endif
+                </p>
+            </div>
             @if($transaction->resi_pengiriman)
             <div>
                 <p class="text-sm text-gray-600">No. Resi</p>
@@ -50,6 +86,19 @@
             </div>
             @endif
         </div>
+        
+        <!-- Print Receipt Button for Cash -->
+        @if($transaction->metode_pembayaran == 'cash')
+        <div class="mt-6 pt-4 border-t border-gray-200">
+            <a href="{{ route('checkout.cash-receipt', $transaction) }}" 
+               class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-lg hover:from-green-600 hover:to-green-700 transition-all shadow-md hover:shadow-lg">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                </svg>
+                Cetak Struk
+            </a>
+        </div>
+        @endif
     </div>
 
     <div class="bg-white rounded-lg shadow">
@@ -104,4 +153,5 @@
     </div>
 </div>
 @endsection
+
 

@@ -30,6 +30,28 @@
 
     <div class="bg-white rounded-lg shadow p-6 mb-6">
         <h2 class="text-xl font-bold text-gray-900 mb-4">Update Status</h2>
+        
+        @if($transaction->tipe_pengiriman == 'pickup')
+        <!-- Pickup - No shipping status needed -->
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-medium text-green-800">
+                        🏪 Pesanan Pickup - Diambil Langsung di Toko
+                    </p>
+                    <p class="text-sm text-green-700 mt-1">
+                        Status pengiriman tidak berlaku untuk pesanan pickup. Customer mengambil langsung di toko.
+                    </p>
+                </div>
+            </div>
+        </div>
+        @else
+        <!-- Delivery - Show shipping status update form -->
         <form action="{{ route('admin.transactions.updateStatus', $transaction) }}" method="POST">
             @csrf
             @method('PUT')
@@ -64,6 +86,7 @@
                 </button>
             </div>
         </form>
+        @endif
     </div>
 
     <div class="bg-white rounded-lg shadow p-6">

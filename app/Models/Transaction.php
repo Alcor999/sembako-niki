@@ -14,6 +14,7 @@ class Transaction extends Model
         'ongkir',
         'total_bayar',
         'metode_pembayaran',
+        'tipe_pengiriman',
         'status_pembayaran',
         'status_pengiriman',
         'alamat_pengiriman',

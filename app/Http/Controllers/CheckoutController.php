@@ -49,7 +49,9 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'Keranjang kosong atau stok tidak mencukupi');
         }
 
-        return view('checkout.index', compact('cartItems', 'total'));
+        $ongkir = 5000; // Default ongkir for delivery
+
+        return view('checkout.index', compact('cartItems', 'total', 'ongkir'));
     }
 
     public function process(Request $request)
@@ -61,7 +63,10 @@ class CheckoutController extends Controller
         }
         $request->session()->put($sessionKey, now());
         
-        $request->validate([]);
+        $request->validate([
+            'metode_pembayaran' => 'required|in:cash,midtrans',
+            'tipe_pengiriman' => 'required|in:pickup,delivery',
+        ]);
 
         $cart = Session::get('cart', []);
         if (empty($cart)) {
@@ -90,8 +95,12 @@ class CheckoutController extends Controller
             ];
         }
 
-        $ongkir = 5000; // Fixed ongkir
+        // Ongkir based on delivery type
+        $tipePengiriman = $request->tipe_pengiriman;
+        $ongkir = $tipePengiriman === 'pickup' ? 0 : 5000;
         $totalBayar = $total + $ongkir;
+
+        $metodePembayaran = $request->metode_pembayaran;
 
         // Create transaction
         $transaction = Transaction::create([
@@ -101,9 +110,11 @@ class CheckoutController extends Controller
             'total_harga' => $total,
             'ongkir' => $ongkir,
             'total_bayar' => $totalBayar,
-            'metode_pembayaran' => 'midtrans',
+            'metode_pembayaran' => $metodePembayaran,
+            'tipe_pengiriman' => $tipePengiriman,
             'status_pembayaran' => 'pending',
-            'alamat_pengiriman' => Auth::user()->alamat,
+            'status_pengiriman' => $tipePengiriman === 'pickup' ? 'menunggu' : 'menunggu',
+            'alamat_pengiriman' => $tipePengiriman === 'pickup' ? 'Ambil di Toko' : Auth::user()->alamat,
         ]);
 
         // Create transaction details
@@ -117,7 +128,18 @@ class CheckoutController extends Controller
             ]);
         }
 
-        // Setup Midtrans payment (REAL with sandbox)
+        // Clear cart
+        Session::forget('cart');
+        Session::forget($sessionKey);
+
+        // Handle based on payment method
+        if ($metodePembayaran === 'cash') {
+            // Load transaction details
+            $transaction->load('transactionDetails.product');
+            return view('checkout.cash-receipt', compact('transaction'));
+        }
+
+        // Midtrans payment flow
         $params = [
             'transaction_details' => [
                 'order_id' => $transaction->kode_transaksi,
@@ -133,16 +155,38 @@ class CheckoutController extends Controller
 
         try {
             $snapToken = Snap::getSnapToken($params);
-            Session::forget('cart');
-            Session::forget($sessionKey);
-
             return view('checkout.payment', compact('snapToken', 'transaction'));
         } catch (\Exception $e) {
             // Fallback: jika Midtrans error, langsung paid
             $transaction->update(['status_pembayaran' => 'paid']);
+            
+            // Update stok
+            foreach ($transaction->transactionDetails as $detail) {
+                $product = $detail->product;
+                $product->decrement('stok', $detail->qty);
+
+                StokBarang::create([
+                    'product_id' => $product->id,
+                    'tipe' => 'keluar',
+                    'jumlah' => $detail->qty,
+                    'keterangan' => 'Penjualan - ' . $transaction->kode_transaksi,
+                ]);
+            }
+            
             return redirect()->route('transactions.show', $transaction)
                 ->with('success', 'Transaksi berhasil! Status: Lunas');
         }
+    }
+
+    public function cashReceipt(Transaction $transaction)
+    {
+        // Verify ownership
+        if ($transaction->user_id !== Auth::id() && !in_array(Auth::user()->role, ['admin', 'kasir'])) {
+            abort(403, 'Unauthorized');
+        }
+
+        $transaction->load('transactionDetails.product', 'user');
+        return view('checkout.cash-receipt', compact('transaction'));
     }
 
     public function callback(Request $request)

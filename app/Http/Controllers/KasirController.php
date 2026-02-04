@@ -12,8 +12,6 @@ use Illuminate\Support\Facades\Session;
 
 class KasirController extends Controller
 {
-    //
-
     public function dashboard()
     {
         $today_transactions = Transaction::whereDate('created_at', today())->count();
@@ -26,7 +24,14 @@ class KasirController extends Controller
             ->limit(10)
             ->get();
 
-        return view('kasir.dashboard', compact('today_transactions', 'today_revenue', 'recent_transactions'));
+        // Get pending cash orders
+        $pending_cash_orders = Transaction::with(['user', 'transactionDetails.product'])
+            ->where('metode_pembayaran', 'cash')
+            ->where('status_pembayaran', 'pending')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('kasir.dashboard', compact('today_transactions', 'today_revenue', 'recent_transactions', 'pending_cash_orders'));
     }
 
     public function offlineTransaction()
@@ -81,6 +86,7 @@ class KasirController extends Controller
             'ongkir' => 0,
             'total_bayar' => $total,
             'metode_pembayaran' => 'cash',
+            'tipe_pengiriman' => 'pickup',
             'status_pembayaran' => 'paid',
             'status_pengiriman' => 'selesai',
             'alamat_pengiriman' => 'Transaksi Offline di Toko',
@@ -120,5 +126,51 @@ class KasirController extends Controller
     {
         $transactions = Transaction::with('user')->orderBy('created_at', 'desc')->paginate(20);
         return view('kasir.transactions', compact('transactions'));
+    }
+
+    /**
+     * Display pending cash orders waiting for payment confirmation
+     */
+    public function cashOrders()
+    {
+        $pending_orders = Transaction::with(['user', 'transactionDetails.product'])
+            ->where('metode_pembayaran', 'cash')
+            ->where('status_pembayaran', 'pending')
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+
+        return view('kasir.cash-orders', compact('pending_orders'));
+    }
+
+    /**
+     * Confirm cash payment from customer
+     */
+    public function confirmCashPayment(Transaction $transaction)
+    {
+        // Verify it's a pending cash order
+        if ($transaction->metode_pembayaran !== 'cash' || $transaction->status_pembayaran !== 'pending') {
+            return redirect()->back()->with('error', 'Transaksi ini tidak valid untuk konfirmasi pembayaran cash.');
+        }
+
+        // Update status to paid
+        $transaction->update([
+            'status_pembayaran' => 'paid',
+            'status_pengiriman' => 'dikemas', // Start processing
+        ]);
+
+        // Update stock
+        foreach ($transaction->transactionDetails as $detail) {
+            $product = $detail->product;
+            $product->decrement('stok', $detail->qty);
+
+            StokBarang::create([
+                'product_id' => $product->id,
+                'tipe' => 'keluar',
+                'jumlah' => $detail->qty,
+                'keterangan' => 'Penjualan Cash - ' . $transaction->kode_transaksi,
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Pembayaran berhasil dikonfirmasi untuk transaksi ' . $transaction->kode_transaksi);
     }
 }

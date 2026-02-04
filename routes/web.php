@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     // Checkout
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout/process', [CheckoutController::class, 'process'])->name('checkout.process');
+    Route::get('/checkout/cash-receipt/{transaction}', [CheckoutController::class, 'cashReceipt'])->name('checkout.cash-receipt');
 
     // Transactions
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
@@ -99,6 +100,8 @@ Route::middleware(['auth', 'check.kasir'])->prefix('kasir')->name('kasir.')->gro
     Route::get('/offline-transaction', [KasirController::class, 'offlineTransaction'])->name('offline-transaction');
     Route::post('/offline-transaction', [KasirController::class, 'storeOfflineTransaction'])->name('offline-transaction.store');
     Route::get('/transactions', [KasirController::class, 'transactions'])->name('transactions');
+    Route::get('/cash-orders', [KasirController::class, 'cashOrders'])->name('cash-orders');
+    Route::post('/confirm-cash/{transaction}', [KasirController::class, 'confirmCashPayment'])->name('confirm-cash');
 });
 
 // Stok Management (Admin & Kasir)

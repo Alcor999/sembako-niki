@@ -35,7 +35,9 @@
                         @endif
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        @if($transaction->status_pengiriman == 'selesai')
+                        @if($transaction->tipe_pengiriman == 'pickup')
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-orange-100 text-orange-800">🏪 Pickup</span>
+                        @elseif($transaction->status_pengiriman == 'selesai')
                             <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Selesai</span>
                         @elseif($transaction->status_pengiriman == 'dikirim')
                             <span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Dikirim</span>

@@ -11,9 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('suppliers', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+        Schema::table('transactions', function (Blueprint $table) {
+            $table->enum('tipe_pengiriman', ['pickup', 'delivery'])->default('delivery')->after('metode_pembayaran');
         });
     }
 
@@ -22,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('suppliers');
+        Schema::table('transactions', function (Blueprint $table) {
+            $table->dropColumn('tipe_pengiriman');
+        });
     }
 };

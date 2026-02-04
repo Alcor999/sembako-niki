@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('notify:low-stock')->dailyAt('08:00');
         $schedule->command('report:monthly')->monthlyOn(1, '08:15');
         $schedule->command('remind:pending-checkout')->hourly();
+        $schedule->command('orders:cancel-expired')->hourly();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
