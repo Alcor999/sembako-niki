@@ -148,11 +148,20 @@ class AdminController extends Controller
             ->get();
 
         // Laporan Produk Terlaris
-        $best_sellers = Product::select('products.*', DB::raw('SUM(transaction_details.qty) as total_sold'))
+        $best_sellers = Product::select(
+                'products.id', 
+                'products.nama_produk', 
+                'products.kategori', 
+                'products.harga', 
+                'products.stok', 
+                'products.satuan',
+                'products.gambar',
+                DB::raw('SUM(transaction_details.qty) as total_sold')
+            )
             ->join('transaction_details', 'products.id', '=', 'transaction_details.product_id')
             ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
             ->where('transactions.status_pembayaran', 'paid')
-            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.satuan', 'products.deskripsi', 'products.gambar', 'products.created_at', 'products.updated_at')
+            ->groupBy('products.id', 'products.nama_produk', 'products.kategori', 'products.harga', 'products.stok', 'products.satuan', 'products.gambar')
             ->orderBy('total_sold', 'desc')
             ->limit(10)
             ->get();
