@@ -21,7 +21,7 @@
             <!-- Receipt Header -->
             <div class="bg-gradient-to-r from-green-500 to-green-600 text-white p-6 text-center">
                 <h2 class="text-2xl font-bold mb-1">Toko Muria Mulya</h2>
-                <p class="text-green-100 text-sm">Jl. Contoh Alamat No. 123, Kota</p>
+                <p class="text-green-100 text-sm">Jl. Sudirman No.7 Gribig, Kudus</p>
                 <p class="text-green-100 text-sm">Telp: (021) 12345678</p>
             </div>
 
