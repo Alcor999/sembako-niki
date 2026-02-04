@@ -20,7 +20,7 @@
         <div id="receipt-card" class="bg-white rounded-2xl shadow-2xl overflow-hidden">
             <!-- Receipt Header -->
             <div class="bg-gradient-to-r from-green-500 to-green-600 text-white p-6 text-center">
-                <h2 class="text-2xl font-bold mb-1">Toko Sembako Niki</h2>
+                <h2 class="text-2xl font-bold mb-1">Toko Muria Mulya</h2>
                 <p class="text-green-100 text-sm">Jl. Contoh Alamat No. 123, Kota</p>
                 <p class="text-green-100 text-sm">Telp: (021) 12345678</p>
             </div>
@@ -173,7 +173,7 @@
         if (navigator.share) {
             navigator.share({
                 title: 'Struk Pembayaran - {{ $transaction->kode_transaksi }}',
-                text: 'Pesanan di Toko Sembako Niki\nTotal: Rp {{ number_format($transaction->total_bayar, 0, ',', '.') }}\nKode: {{ $transaction->kode_transaksi }}',
+                text: 'Pesanan di Toko Muria Mulya\nTotal: Rp {{ number_format($transaction->total_bayar, 0, ',', '.') }}\nKode: {{ $transaction->kode_transaksi }}',
                 url: window.location.href
             });
         } else {
