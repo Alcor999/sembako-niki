@@ -22,7 +22,7 @@ class ProductReviewController extends Controller
             ->where('product_id', $request->product_id)
             ->exists();
 
-        if (!$hasTransaction && Auth::user()->role !== 'admin') {
+        if (! $hasTransaction && Auth::user()->role !== 'admin') {
             return redirect()->back()->with('error', 'Anda tidak dapat memberikan review untuk produk ini');
         }
 

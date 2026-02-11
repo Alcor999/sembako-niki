@@ -20,9 +20,9 @@
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach($predictions as $row)
                     @php($p = $row['product'])
-                    <tr class="{{ (($p->stok <= $p->min_stok) || (($row['days_to_stockout'] ?? 9999) <= 7)) ? 'bg-red-50' : '' }}">
+                    <tr class="{{ ((($row['current_stock'] ?? $p->stok) <= $p->min_stok) || (($row['days_to_stockout'] ?? 9999) <= 7)) ? 'bg-red-50' : '' }}">
                         <td class="px-4 py-3">{{ $p->nama_produk }}</td>
-                        <td class="px-4 py-3">{{ $p->stok }}</td>
+                        <td class="px-4 py-3">{{ $row['current_stock'] ?? $p->stok }}</td>
                         <td class="px-4 py-3">{{ $p->min_stok }}</td>
                         <td class="px-4 py-3">{{ number_format($row['avg_daily_sold'], 2) }}</td>
                         <td class="px-4 py-3">{{ $row['days_to_stockout'] ?? '-' }}</td>
@@ -33,5 +33,4 @@
     </div>
 </div>
 @endsection
-
 

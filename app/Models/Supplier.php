@@ -13,7 +13,7 @@ class Supplier extends Model
         'kota',
         'email',
         'bank_account',
-        'keterangan'
+        'keterangan',
     ];
 
     public function products()

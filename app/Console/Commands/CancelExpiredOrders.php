@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Transaction;
-use Illuminate\Console\Command;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class CancelExpiredOrders extends Command
 {
@@ -37,6 +37,7 @@ class CancelExpiredOrders extends Command
 
         if ($count === 0) {
             $this->info('No expired orders found.');
+
             return 0;
         }
 
@@ -46,8 +47,8 @@ class CancelExpiredOrders extends Command
             ]);
 
             $this->line("Cancelled order: {$order->kode_transaksi} (created: {$order->created_at})");
-            
-            \Log::info("Order auto-cancelled due to expiry", [
+
+            \Log::info('Order auto-cancelled due to expiry', [
                 'kode_transaksi' => $order->kode_transaksi,
                 'created_at' => $order->created_at,
                 'user_id' => $order->user_id,

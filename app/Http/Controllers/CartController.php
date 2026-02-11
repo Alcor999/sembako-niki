@@ -16,14 +16,14 @@ class CartController extends Controller
 
         foreach ($cart as $productId => $quantity) {
             $product = Product::find($productId);
-            if ($product && $product->stok > 0) {
+            if ($product && $product->availableStock() > 0) {
                 $subtotal = $product->harga * $quantity;
                 $total += $subtotal;
                 $cartItems[] = [
                     'id' => $product->id,
                     'nama_produk' => $product->nama_produk,
                     'harga' => $product->harga,
-                    'stok' => $product->stok,
+                    'stok' => $product->availableStock(),
                     'quantity' => $quantity,
                     'subtotal' => $subtotal,
                     'gambar' => $product->gambar_url,
@@ -36,14 +36,20 @@ class CartController extends Controller
 
     public function add(Request $request, Product $product)
     {
+        $available = $product->availableStock();
+
         $request->validate([
-            'quantity' => 'required|integer|min:1|max:' . $product->stok,
+            'quantity' => 'required|integer|min:1|max:'.$available,
         ]);
 
         $cart = Session::get('cart', []);
 
         if (isset($cart[$product->id])) {
-            $cart[$product->id] += $request->quantity;
+            $newQty = $cart[$product->id] + $request->quantity;
+            if ($newQty > $available) {
+                return redirect()->back()->with('error', 'Stok tidak mencukupi untuk '.$product->nama_produk);
+            }
+            $cart[$product->id] = $newQty;
         } else {
             $cart[$product->id] = $request->quantity;
         }
@@ -55,8 +61,10 @@ class CartController extends Controller
 
     public function update(Request $request, Product $product)
     {
+        $available = $product->availableStock();
+
         $request->validate([
-            'quantity' => 'required|integer|min:1|max:' . $product->stok,
+            'quantity' => 'required|integer|min:1|max:'.$available,
         ]);
 
         $cart = Session::get('cart', []);

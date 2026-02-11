@@ -34,7 +34,7 @@ class CheckoutController extends Controller
 
         foreach ($cart as $productId => $quantity) {
             $product = Product::find($productId);
-            if ($product && $product->stok >= $quantity) {
+            if ($product && $product->availableStock() >= $quantity) {
                 $subtotal = $product->harga * $quantity;
                 $total += $subtotal;
                 $cartItems[] = [
@@ -79,7 +79,7 @@ class CheckoutController extends Controller
         // Validasi stok
         foreach ($cart as $productId => $quantity) {
             $product = Product::find($productId);
-            if (! $product || $product->stok < $quantity) {
+            if (! $product || $product->availableStock() < $quantity) {
                 return redirect()->route('cart.index')->with('error', 'Stok tidak mencukupi untuk '.$product->nama_produk);
             }
         }
@@ -163,9 +163,17 @@ class CheckoutController extends Controller
             $transaction->update(['status_pembayaran' => 'paid']);
 
             // Update stok
+            $transaction->loadMissing('transactionDetails.product');
             foreach ($transaction->transactionDetails as $detail) {
                 $product = $detail->product;
-                $product->decrement('stok', $detail->qty);
+                try {
+                    $product->consumeStock($detail->qty);
+                } catch (\Throwable $t) {
+                    $transaction->update(['status_pembayaran' => 'failed']);
+
+                    return redirect()->route('transactions.show', $transaction)
+                        ->with('error', 'Stok tidak mencukupi untuk menyelesaikan transaksi');
+                }
 
                 StokBarang::create([
                     'product_id' => $product->id,
@@ -224,9 +232,16 @@ class CheckoutController extends Controller
             \Log::info('Payment status updated to paid');
 
             // Update stok barang keluar
+            $transaction->loadMissing('transactionDetails.product');
             foreach ($transaction->transactionDetails as $detail) {
                 $product = $detail->product;
-                $product->decrement('stok', $detail->qty);
+                try {
+                    $product->consumeStock($detail->qty);
+                } catch (\Throwable $t) {
+                    $transaction->update(['status_pembayaran' => 'failed']);
+
+                    return response()->json(['status' => 'error', 'message' => 'Insufficient stock'], 409);
+                }
 
                 StokBarang::create([
                     'product_id' => $product->id,

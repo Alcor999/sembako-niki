@@ -1,19 +1,19 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\CartController;
-use App\Http\Controllers\CheckoutController;
-use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\KasirController;
-use App\Http\Controllers\StokBarangController;
-use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\KasirController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RestockController;
+use App\Http\Controllers\StokBarangController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TransactionController;
+use Illuminate\Support\Facades\Route;
 
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -55,6 +55,8 @@ Route::middleware(['auth', 'check.admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/smart-restock', [RestockController::class, 'index'])->name('smart-restock');
     Route::post('/smart-restock/generate-po', [RestockController::class, 'generatePO'])->name('smart-restock.generate-po');
     Route::post('/smart-restock/quick/{product}', [RestockController::class, 'quickRestock'])->name('smart-restock.quick');
+
+    Route::get('/expired-stock', [AdminController::class, 'expiredStock'])->name('expired-stock');
 
     // Products Management
     Route::get('/products', [AdminController::class, 'products'])->name('products');

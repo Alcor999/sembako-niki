@@ -43,7 +43,7 @@ class StokBarangSeeder extends Seeder
                 'tanggal' => $tanggal,
             ]);
 
-            $product->increment('stok', $jumlah);
+            $product->receiveManualStock($jumlah, null, $tanggal);
         }
     }
 }

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Supplier;
 use App\Models\Product;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 
 class SupplierController extends Controller
@@ -11,12 +11,14 @@ class SupplierController extends Controller
     public function index()
     {
         $suppliers = Supplier::with('products')->paginate(15);
+
         return view('admin.suppliers.index', compact('suppliers'));
     }
 
     public function create()
     {
         $products = Product::all();
+
         return view('admin.suppliers.create', compact('products'));
     }
 
@@ -42,6 +44,7 @@ class SupplierController extends Controller
     {
         $supplier->load('products', 'purchases');
         $allProducts = Product::all();
+
         return view('admin.suppliers.show', compact('supplier', 'allProducts'));
     }
 
@@ -49,6 +52,7 @@ class SupplierController extends Controller
     {
         $products = Product::all();
         $supplier->load('products');
+
         return view('admin.suppliers.edit', compact('supplier', 'products'));
     }
 
@@ -73,6 +77,7 @@ class SupplierController extends Controller
     public function destroy(Supplier $supplier)
     {
         $supplier->delete();
+
         return redirect()->route('admin.suppliers.index')
             ->with('success', 'Supplier berhasil dihapus');
     }
@@ -91,7 +96,7 @@ class SupplierController extends Controller
                 'hpp' => $validated['hpp'],
                 'min_order' => $validated['min_order'],
                 'delivery_days' => $validated['delivery_days'],
-            ]
+            ],
         ]);
 
         return back()->with('success', 'Produk berhasil ditambahkan ke supplier');
@@ -100,6 +105,7 @@ class SupplierController extends Controller
     public function removeProduct(Supplier $supplier, Product $product)
     {
         $supplier->products()->detach($product->id);
+
         return back()->with('success', 'Produk berhasil dihapus dari supplier');
     }
 

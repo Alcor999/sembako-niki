@@ -21,6 +21,7 @@
 
             <!-- Product Details -->
             <div class="lg:w-1/2 p-8">
+                @php($availableStock = $product->availableStock())
                 <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ $product->nama_produk }}</h1>
                 <p class="text-green-600 text-3xl font-bold mb-4">Rp {{ number_format($product->harga, 0, ',', '.') }}</p>
                 
@@ -29,7 +30,7 @@
                         <strong>Kategori:</strong> {{ $product->kategori }}
                     </p>
                     <p class="text-gray-600 mb-2">
-                        <strong>Stok:</strong> {{ $product->stok }} {{ $product->satuan }}
+                        <strong>Stok tersedia:</strong> {{ $availableStock }} {{ $product->satuan }}
                     </p>
                     @if($product->deskripsi)
                         <div class="mt-4">
@@ -39,10 +40,10 @@
                     @endif
                 </div>
 
-                @if($product->stok > 0)
+                @if($availableStock > 0)
                     <form action="{{ route('cart.add', $product) }}" method="POST" class="flex gap-4">
                         @csrf
-                        <input type="number" name="quantity" value="1" min="1" max="{{ $product->stok }}" class="w-24 px-3 py-2 border border-gray-300 rounded-md text-center">
+                        <input type="number" name="quantity" value="1" min="1" max="{{ $availableStock }}" class="w-24 px-3 py-2 border border-gray-300 rounded-md text-center">
                         <button type="submit" class="flex-1 bg-green-600 text-white py-3 px-6 rounded-md hover:bg-green-700">
                             Tambah ke Keranjang
                         </button>
@@ -101,4 +102,3 @@
     @endif
 </div>
 @endsection
-

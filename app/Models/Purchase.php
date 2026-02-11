@@ -10,7 +10,7 @@ class Purchase extends Model
 
     protected $casts = [
         'tanggal_po' => 'datetime',
-        'tanggal_terima' => 'datetime'
+        'tanggal_terima' => 'datetime',
     ];
 
     public function supplier()

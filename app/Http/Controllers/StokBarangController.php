@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\StokBarang;
 use App\Models\Product;
+use App\Models\StokBarang;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class StokBarangController extends Controller
@@ -13,6 +14,7 @@ class StokBarangController extends Controller
     public function index()
     {
         $stokBarangs = StokBarang::with('product')->orderBy('tanggal', 'desc')->paginate(20);
+
         return view('stok-barang.index', compact('stokBarangs'));
     }
 
@@ -23,6 +25,7 @@ class StokBarangController extends Controller
             'tipe' => 'required|in:masuk,keluar',
             'jumlah' => 'required|integer|min:1',
             'keterangan' => 'nullable|string|max:255',
+            'expired_at' => 'nullable|date',
         ]);
 
         $product = Product::find($request->product_id);
@@ -37,9 +40,14 @@ class StokBarangController extends Controller
 
         // Update stok produk
         if ($request->tipe === 'masuk') {
-            $product->increment('stok', $request->jumlah);
+            $expiredAt = $request->expired_at ? Carbon::parse($request->expired_at) : null;
+            $product->receiveManualStock($request->jumlah, $expiredAt);
         } else {
-            $product->decrement('stok', $request->jumlah);
+            try {
+                $product->consumeStock($request->jumlah);
+            } catch (\Throwable $t) {
+                return redirect()->back()->with('error', 'Stok batch tidak mencukupi untuk '.$product->nama_produk);
+            }
         }
 
         return redirect()->back()->with('success', 'Stok berhasil diperbarui');
@@ -48,6 +56,7 @@ class StokBarangController extends Controller
     public function create()
     {
         $products = Product::orderBy('nama_produk')->get();
+
         return view('stok-barang.create', compact('products'));
     }
 }

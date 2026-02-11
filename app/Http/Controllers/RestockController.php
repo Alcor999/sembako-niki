@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\ForecastService;
+use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
-use App\Models\Product;
-use Illuminate\Http\Request;
+use App\Services\ForecastService;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class RestockController extends Controller
 {
@@ -27,10 +27,10 @@ class RestockController extends Controller
         $summary = $this->forecastService->getRestockSummary();
 
         // Group by urgency status
-        $critical = $recommendations->filter(fn($r) => $r['urgency_score'] >= 9);
-        $high = $recommendations->filter(fn($r) => $r['urgency_score'] >= 7 && $r['urgency_score'] < 9);
-        $medium = $recommendations->filter(fn($r) => $r['urgency_score'] >= 5 && $r['urgency_score'] < 7);
-        $low = $recommendations->filter(fn($r) => $r['urgency_score'] < 5 && $r['urgency_score'] > 0);
+        $critical = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 9);
+        $high = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 7 && $r['urgency_score'] < 9);
+        $medium = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 5 && $r['urgency_score'] < 7);
+        $low = $recommendations->filter(fn ($r) => $r['urgency_score'] < 5 && $r['urgency_score'] > 0);
 
         return view('admin.smart-restock', compact(
             'recommendations',
@@ -64,7 +64,7 @@ class RestockController extends Controller
             // Create PO for this supplier
             $po = Purchase::create([
                 'supplier_id' => $supplierId,
-                'no_po' => 'PO-' . date('Ymd') . '-' . str_pad(Purchase::whereDate('created_at', today())->count() + 1, 3, '0', STR_PAD_LEFT),
+                'no_po' => 'PO-'.date('Ymd').'-'.str_pad(Purchase::whereDate('created_at', today())->count() + 1, 3, '0', STR_PAD_LEFT),
                 'tanggal_po' => Carbon::now(),
                 'status' => 'draft',
                 'total' => 0,
@@ -90,7 +90,7 @@ class RestockController extends Controller
 
         $message = count($createdPOs) === 1
             ? 'Purchase Order berhasil dibuat!'
-            : count($createdPOs) . ' Purchase Orders berhasil dibuat!';
+            : count($createdPOs).' Purchase Orders berhasil dibuat!';
 
         return redirect()->route('admin.purchases.index')
             ->with('success', $message);
@@ -109,11 +109,11 @@ class RestockController extends Controller
 
         $po = Purchase::create([
             'supplier_id' => $validated['supplier_id'],
-            'no_po' => 'PO-' . date('Ymd') . '-' . str_pad(Purchase::whereDate('created_at', today())->count() + 1, 3, '0', STR_PAD_LEFT),
+            'no_po' => 'PO-'.date('Ymd').'-'.str_pad(Purchase::whereDate('created_at', today())->count() + 1, 3, '0', STR_PAD_LEFT),
             'tanggal_po' => Carbon::now(),
             'status' => 'draft',
             'total' => $validated['qty'] * $validated['hpp'],
-            'catatan' => 'Quick restock for ' . $product->nama_produk,
+            'catatan' => 'Quick restock for '.$product->nama_produk,
         ]);
 
         PurchaseItem::create([
@@ -125,6 +125,6 @@ class RestockController extends Controller
         ]);
 
         return redirect()->route('admin.purchases.show', $po)
-            ->with('success', 'Purchase Order untuk ' . $product->nama_produk . ' berhasil dibuat!');
+            ->with('success', 'Purchase Order untuk '.$product->nama_produk.' berhasil dibuat!');
     }
 }

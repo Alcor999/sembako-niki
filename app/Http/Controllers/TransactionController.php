@@ -53,17 +53,24 @@ class TransactionController extends Controller
     {
         // Update status pembayaran jadi paid
         $transaction->update(['status_pembayaran' => 'paid']);
-        
+
         // Update stok barang keluar
+        $transaction->loadMissing('transactionDetails.product');
         foreach ($transaction->transactionDetails as $detail) {
             $product = $detail->product;
-            $product->decrement('stok', $detail->qty);
+            try {
+                $product->consumeStock($detail->qty);
+            } catch (\Throwable $t) {
+                $transaction->update(['status_pembayaran' => 'failed']);
+
+                return response()->json(['success' => false, 'message' => 'Insufficient stock'], 409);
+            }
 
             \App\Models\StokBarang::create([
                 'product_id' => $product->id,
                 'tipe' => 'keluar',
                 'jumlah' => $detail->qty,
-                'keterangan' => 'Penjualan - ' . $transaction->kode_transaksi,
+                'keterangan' => 'Penjualan - '.$transaction->kode_transaksi,
             ]);
         }
 

@@ -37,6 +37,7 @@
     @if($products->count() > 0)
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @foreach($products as $product)
+                @php($availableStock = $product->availableStock())
                 <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
                     @if($product->gambar_url)
                         <img src="{{ $product->gambar_url }}" alt="{{ $product->nama_produk }}" class="w-full h-48 object-cover">
@@ -51,10 +52,10 @@
                     <div class="p-4">
                         <h3 class="text-lg font-semibold text-gray-900 mb-2">{{ $product->nama_produk }}</h3>
                         <p class="text-green-600 font-bold text-xl mb-2">Rp {{ number_format($product->harga, 0, ',', '.') }}</p>
-                        <p class="text-sm text-gray-600 mb-2">Stok: {{ $product->stok }} {{ $product->satuan }}</p>
+                        <p class="text-sm text-gray-600 mb-2">Stok tersedia: {{ $availableStock }} {{ $product->satuan }}</p>
                         
                         <div class="flex gap-2">
-                            @if($product->stok > 0)
+                            @if($availableStock > 0)
                                 <form action="{{ route('cart.add', $product) }}" method="POST" class="flex-1">
                                     @csrf
                                     <input type="hidden" name="quantity" value="1">

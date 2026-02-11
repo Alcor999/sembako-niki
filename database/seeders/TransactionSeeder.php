@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TransactionSeeder extends Seeder
 {
@@ -86,7 +87,7 @@ class TransactionSeeder extends Seeder
 
                 if ($statusPembayaran === 'paid') {
                     $freshProduct = Product::find($product->id);
-                    $available = (int) ($freshProduct?->stok ?? 0);
+                    $available = (int) ($freshProduct?->availableStock() ?? 0);
 
                     if ($available <= 0) {
                         continue;
@@ -163,7 +164,10 @@ class TransactionSeeder extends Seeder
                     continue;
                 }
 
-                Product::whereKey($item['product_id'])->decrement('stok', $item['qty']);
+                $freshProduct = Product::find($item['product_id']);
+                if ($freshProduct) {
+                    $freshProduct->consumeStock($item['qty'], $transactionDate);
+                }
 
                 $keterangan = 'Penjualan - '.$kodeTransaksi;
                 $exists = StokBarang::where('product_id', $item['product_id'])
@@ -234,7 +238,7 @@ class TransactionSeeder extends Seeder
 
                 if ($available < $qtyTarget) {
                     $delta = $qtyTarget - $available;
-                    Product::whereKey($product->id)->increment('stok', $delta);
+                    $freshProduct?->receiveManualStock($delta, null, $transactionDate);
 
                     $keteranganMasuk = 'Penyesuaian Demo - '.$kodeTransaksi;
                     $existsMasuk = StokBarang::where('product_id', $product->id)
@@ -273,7 +277,7 @@ class TransactionSeeder extends Seeder
                         'updated_at' => $transactionDate,
                     ]);
 
-                Product::whereKey($product->id)->decrement('stok', $qtySold);
+                $freshProduct?->consumeStock($qtySold, $transactionDate);
 
                 $keterangan = 'Penjualan - '.$kodeTransaksi;
                 $exists = StokBarang::where('product_id', $product->id)
@@ -292,10 +296,12 @@ class TransactionSeeder extends Seeder
                 }
             }
 
-            $desired = (int) $desiredStocks[$index];
-            Product::whereKey($product->id)->update([
-                'stok' => DB::raw('LEAST(stok, '.$desired.')'),
-            ]);
+            if (! Schema::hasTable('product_batches')) {
+                $desired = (int) $desiredStocks[$index];
+                Product::whereKey($product->id)->update([
+                    'stok' => DB::raw('LEAST(stok, '.$desired.')'),
+                ]);
+            }
         }
 
         $smartRestockProducts = Product::query()
@@ -387,9 +393,11 @@ class TransactionSeeder extends Seeder
             }
 
             $desired = (int) $smartDesiredStocks[$i];
-            Product::whereKey($product->id)->update([
-                'stok' => DB::raw('LEAST(stok, '.$desired.')'),
-            ]);
+            if (! Schema::hasTable('product_batches')) {
+                Product::whereKey($product->id)->update([
+                    'stok' => DB::raw('LEAST(stok, '.$desired.')'),
+                ]);
+            }
         }
     }
 }

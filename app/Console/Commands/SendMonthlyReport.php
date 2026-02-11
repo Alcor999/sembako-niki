@@ -5,14 +5,15 @@ namespace App\Console\Commands;
 use App\Mail\MonthlyReportMail;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class SendMonthlyReport extends Command
 {
     protected $signature = 'report:monthly';
+
     protected $description = 'Kirim laporan penjualan bulanan (CSV) ke admin';
 
     public function handle(): int
@@ -50,7 +51,7 @@ class SendMonthlyReport extends Command
         $lines[] = ['Ringkasan'];
         $lines[] = ['Total Transaksi', number_format($countTransactions, 0, ',', '.')];
         $lines[] = ['Total Produk Terjual', number_format($totalProductSold, 0, ',', '.')];
-        $lines[] = ['Total Pendapatan', 'Rp ' . number_format($totalRevenue, 0, ',', '.')];
+        $lines[] = ['Total Pendapatan', 'Rp '.number_format($totalRevenue, 0, ',', '.')];
         $lines[] = [];
         $lines[] = ['Rincian Produk'];
         $lines[] = ['No', 'Produk', 'Qty', 'Satuan', 'Subtotal'];
@@ -60,10 +61,10 @@ class SendMonthlyReport extends Command
             $product = $d->product;
             $lines[] = [
                 $no++,
-                $product ? $product->nama_produk : 'Produk #' . $d->product_id,
+                $product ? $product->nama_produk : 'Produk #'.$d->product_id,
                 number_format($d->qty, 0, ',', '.'),
                 $product ? $product->satuan : '-',
-                'Rp ' . number_format($d->subtotal, 0, ',', '.')
+                'Rp '.number_format($d->subtotal, 0, ',', '.'),
             ];
         }
 
@@ -75,7 +76,7 @@ class SendMonthlyReport extends Command
                 $lines[] = [
                     $d->tanggal,
                     number_format($d->jumlah_transaksi, 0, ',', '.'),
-                    'Rp ' . number_format($d->pendapatan, 0, ',', '.')
+                    'Rp '.number_format($d->pendapatan, 0, ',', '.'),
                 ];
             }
         }
@@ -83,7 +84,9 @@ class SendMonthlyReport extends Command
         // Convert ke CSV
         $csv = '';
         foreach ($lines as $row) {
-            $csv .= implode(',', array_map(function ($v) { return '"'.str_replace('"', '""', $v).'"'; }, $row))."\n";
+            $csv .= implode(',', array_map(function ($v) {
+                return '"'.str_replace('"', '""', $v).'"';
+            }, $row))."\n";
         }
 
         $period = $start->format('Y-m');
@@ -97,5 +100,3 @@ class SendMonthlyReport extends Command
         return self::SUCCESS;
     }
 }
-
-

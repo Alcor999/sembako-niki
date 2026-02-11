@@ -50,7 +50,7 @@
                             @else bg-green-100 text-green-800
                             @endif
                         ">
-                            {{ $item['product']->stok }} {{ $item['product']->satuan }}
+                            {{ $item['current_stock'] ?? $item['product']->stok }} {{ $item['product']->satuan }}
                         </span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-center">

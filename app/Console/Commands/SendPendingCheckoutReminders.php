@@ -3,14 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Models\Transaction;
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class SendPendingCheckoutReminders extends Command
 {
     protected $signature = 'remind:pending-checkout';
+
     protected $description = 'Kirim pengingat ke pelanggan yang transaksi online-nya masih pending (>24 jam)';
 
     public function handle(): int
@@ -24,7 +25,9 @@ class SendPendingCheckoutReminders extends Command
             ->get();
 
         foreach ($pending as $trx) {
-            if (!$trx->user || !$trx->user->email) continue;
+            if (! $trx->user || ! $trx->user->email) {
+                continue;
+            }
             try {
                 Mail::raw("Halo, transaksi #{$trx->kode_transaksi} Anda masih menunggu pembayaran. Klik laman transaksi untuk menyelesaikan.", function ($m) use ($trx) {
                     $m->to($trx->user->email)->subject('Pengingat: Selesaikan Pembayaran');
@@ -35,8 +38,7 @@ class SendPendingCheckoutReminders extends Command
         }
 
         $this->info('Reminder pending checkout diproses: '.$pending->count());
+
         return self::SUCCESS;
     }
 }
-
-

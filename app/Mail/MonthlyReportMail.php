@@ -11,6 +11,7 @@ class MonthlyReportMail extends Mailable
     use Queueable, SerializesModels;
 
     public string $periodLabel;
+
     public string $csvContent;
 
     public function __construct(string $periodLabel, string $csvContent)
@@ -29,5 +30,3 @@ class MonthlyReportMail extends Mailable
             ]);
     }
 }
-
-

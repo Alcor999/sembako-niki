@@ -145,16 +145,55 @@
     @if($purchase->status !== 'received' && $purchase->status !== 'cancelled')
     <div class="bg-white rounded-lg shadow p-6">
         <h2 class="text-xl font-bold text-gray-900 mb-4">Update Status</h2>
-        <form action="{{ route('admin.purchases.update-status', $purchase) }}" method="POST" class="flex gap-4">
+        <form action="{{ route('admin.purchases.update-status', $purchase) }}" method="POST" class="space-y-4">
             @csrf
             @method('PUT')
-            <select name="status" required class="flex-1 px-3 py-2 border border-gray-300 rounded-md">
-                <option value="draft" {{ $purchase->status === 'draft' ? 'selected' : '' }}>Draft</option>
-                <option value="ordered" {{ $purchase->status === 'ordered' ? 'selected' : '' }}>Ordered</option>
-                <option value="received" {{ $purchase->status === 'received' ? 'selected' : '' }}>Received</option>
-                <option value="cancelled" {{ $purchase->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-            </select>
-            <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">Update Status</button>
+            <div class="flex gap-4">
+                <select id="purchaseStatusSelect" name="status" required class="flex-1 px-3 py-2 border border-gray-300 rounded-md">
+                    <option value="draft" {{ $purchase->status === 'draft' ? 'selected' : '' }}>Draft</option>
+                    <option value="ordered" {{ $purchase->status === 'ordered' ? 'selected' : '' }}>Ordered</option>
+                    <option value="received" {{ $purchase->status === 'received' ? 'selected' : '' }}>Received</option>
+                    <option value="cancelled" {{ $purchase->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                </select>
+                <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">Update Status</button>
+            </div>
+
+            <div id="receiveFields" class="hidden border border-gray-200 rounded-md p-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tanggal Terima</label>
+                        <input type="date" name="tanggal_terima" value="{{ now()->toDateString() }}" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <p class="text-sm font-medium text-gray-700 mb-2">Tanggal Kadaluarsa per Item (Opsional)</p>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Produk</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Qty</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kadaluarsa</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 bg-white">
+                                @foreach($purchase->items as $item)
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">
+                                        {{ $item->product?->nama_produk ?? 'Produk Tidak Ditemukan' }}
+                                    </td>
+                                    <td class="px-4 py-2 text-sm text-gray-600">{{ $item->qty }}</td>
+                                    <td class="px-4 py-2">
+                                        <input type="date" name="expired_at[{{ $item->id }}]" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </form>
     </div>
     @endif
@@ -186,5 +225,21 @@ function updateHpp(itemId, hpp) {
     })
     .catch(error => console.error('Error:', error));
 }
+
+function syncReceiveFields() {
+    const select = document.getElementById('purchaseStatusSelect');
+    const receiveFields = document.getElementById('receiveFields');
+    if (!select || !receiveFields) return;
+
+    receiveFields.classList.toggle('hidden', select.value !== 'received');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const select = document.getElementById('purchaseStatusSelect');
+    if (!select) return;
+
+    syncReceiveFields();
+    select.addEventListener('change', syncReceiveFields);
+});
 </script>
 @endsection

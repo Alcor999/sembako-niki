@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\TransactionDetail;
-use App\Models\SupplierProduct;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -41,10 +40,12 @@ class ForecastService
         foreach (Product::all() as $product) {
             $sold = (int) ($sales[$product->id] ?? 0);
             $avgDaily = $lookbackDays > 0 ? $sold / $lookbackDays : 0.0;
-            $daysToOut = $avgDaily > 0 ? round($product->stok / $avgDaily, 1) : null; // null = tidak terjual
+            $currentStock = $product->availableStock();
+            $daysToOut = $avgDaily > 0 ? round($currentStock / $avgDaily, 1) : null; // null = tidak terjual
 
             $results[] = [
                 'product' => $product,
+                'current_stock' => $currentStock,
                 'avg_daily_sold' => round($avgDaily, 2),
                 'days_to_stockout' => $daysToOut,
             ];
@@ -53,10 +54,13 @@ class ForecastService
         // Urutkan: yang paling cepat habis dulu
         usort($results, function ($a, $b) {
             // null di akhir
-            if ($a['days_to_stockout'] === null)
+            if ($a['days_to_stockout'] === null) {
                 return 1;
-            if ($b['days_to_stockout'] === null)
+            }
+            if ($b['days_to_stockout'] === null) {
                 return -1;
+            }
+
             return $a['days_to_stockout'] <=> $b['days_to_stockout'];
         });
 
@@ -85,8 +89,10 @@ class ForecastService
             $totalSold = $sales ? (int) $sales->total_qty : 0;
             $avgDailySales = $lookbackDays > 0 ? $totalSold / $lookbackDays : 0;
 
+            $currentStock = $product->availableStock();
+
             // Days to stockout
-            $daysToStockout = $avgDailySales > 0 ? $product->stok / $avgDailySales : null;
+            $daysToStockout = $avgDailySales > 0 ? $currentStock / $avgDailySales : null;
 
             // Get best supplier (lowest HPP with reasonable delivery time)
             $bestSupplier = $this->getBestSupplier($product);
@@ -97,10 +103,10 @@ class ForecastService
             $reorderPoint = ceil(($leadTime * $avgDailySales) + $safetyStock);
 
             // Calculate suggested order quantity
-            $suggestedQty = $this->calculateOrderQuantity($product->stok, $avgDailySales, $safetyStock);
+            $suggestedQty = $this->calculateOrderQuantity($currentStock, $avgDailySales, $safetyStock);
 
             // Calculate urgency score (1-10)
-            $urgencyScore = $this->calculateUrgencyScore($daysToStockout, $product->stok, $reorderPoint);
+            $urgencyScore = $this->calculateUrgencyScore($daysToStockout, $currentStock, $reorderPoint);
 
             // Determine status
             $status = $this->determineStatus($urgencyScore);
@@ -110,6 +116,7 @@ class ForecastService
 
             $recommendations->push([
                 'product' => $product,
+                'current_stock' => $currentStock,
                 'avg_daily_sales' => round($avgDailySales, 2),
                 'days_to_stockout' => $daysToStockout !== null ? round($daysToStockout, 1) : null,
                 'reorder_point' => $reorderPoint,
@@ -119,7 +126,7 @@ class ForecastService
                 'best_supplier' => $bestSupplier,
                 'lead_time' => $leadTime,
                 'estimated_cost' => $estimatedCost,
-                'needs_restock' => $product->stok <= $reorderPoint,
+                'needs_restock' => $currentStock <= $reorderPoint,
             ]);
         }
 
@@ -133,7 +140,7 @@ class ForecastService
     public function getUrgentRestockItems(): Collection
     {
         return $this->getRestockRecommendations()
-            ->filter(fn($item) => $item['needs_restock'] && $item['urgency_score'] >= 5);
+            ->filter(fn ($item) => $item['needs_restock'] && $item['urgency_score'] >= 5);
     }
 
     /**
@@ -143,9 +150,9 @@ class ForecastService
     {
         $recommendations = $this->getRestockRecommendations();
 
-        $needsRestock = $recommendations->filter(fn($r) => $r['needs_restock']);
-        $critical = $recommendations->filter(fn($r) => $r['urgency_score'] >= 8);
-        $warning = $recommendations->filter(fn($r) => $r['urgency_score'] >= 5 && $r['urgency_score'] < 8);
+        $needsRestock = $recommendations->filter(fn ($r) => $r['needs_restock']);
+        $critical = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 8);
+        $warning = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 5 && $r['urgency_score'] < 8);
 
         return [
             'total_products' => $recommendations->count(),
@@ -154,7 +161,7 @@ class ForecastService
             'warning_count' => $warning->count(),
             'estimated_total_cost' => $needsRestock->sum('estimated_cost'),
             'avg_days_to_stockout' => $recommendations
-                ->filter(fn($r) => $r['days_to_stockout'] !== null)
+                ->filter(fn ($r) => $r['days_to_stockout'] !== null)
                 ->avg('days_to_stockout'),
         ];
     }
@@ -173,6 +180,7 @@ class ForecastService
         return $product->suppliers->sortBy(function ($supplier) {
             $hpp = $supplier->pivot->hpp;
             $deliveryDays = $supplier->pivot->delivery_days ?? 7;
+
             return $hpp / (1 + $deliveryDays * 0.01);
         })->first();
     }

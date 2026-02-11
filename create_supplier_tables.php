@@ -1,11 +1,12 @@
 <?php
+
 require 'vendor/autoload.php';
 
 $dotenv = \Dotenv\Dotenv::createImmutable(__DIR__);
 $dotenv->load();
 
 $conn = new PDO(
-    'mysql:host=' . getenv('DB_HOST'),
+    'mysql:host='.getenv('DB_HOST'),
     getenv('DB_USERNAME'),
     getenv('DB_PASSWORD')
 );
@@ -31,7 +32,7 @@ $queries = [
         FOREIGN KEY (`supplier_id`) REFERENCES `suppliers`(`id`) ON DELETE CASCADE,
         FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
-    
+
     'CREATE TABLE IF NOT EXISTS `purchases` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         `supplier_id` BIGINT UNSIGNED NOT NULL,
@@ -45,7 +46,7 @@ $queries = [
         `updated_at` TIMESTAMP NULL,
         FOREIGN KEY (`supplier_id`) REFERENCES `suppliers`(`id`) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
-    
+
     'CREATE TABLE IF NOT EXISTS `purchase_items` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         `purchase_id` BIGINT UNSIGNED NOT NULL,
@@ -57,7 +58,7 @@ $queries = [
         `updated_at` TIMESTAMP NULL,
         FOREIGN KEY (`purchase_id`) REFERENCES `purchases`(`id`) ON DELETE CASCADE,
         FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
 ];
 
 foreach ($queries as $query) {
@@ -65,7 +66,7 @@ foreach ($queries as $query) {
         $conn->exec($query);
         echo "✓ Table created successfully\n";
     } catch (PDOException $e) {
-        echo "✗ Error: " . $e->getMessage() . "\n";
+        echo '✗ Error: '.$e->getMessage()."\n";
     }
 }
 

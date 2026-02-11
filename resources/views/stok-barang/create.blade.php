@@ -29,6 +29,11 @@
                     </select>
                 </div>
 
+                <div id="expiredAtWrap">
+                    <label for="expired_at" class="block text-sm font-medium text-gray-700">Tanggal Kadaluarsa (Opsional)</label>
+                    <input type="date" name="expired_at" id="expired_at" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-green-500 focus:border-green-500">
+                </div>
+
                 <div>
                     <label for="jumlah" class="block text-sm font-medium text-gray-700">Jumlah</label>
                     <input type="number" name="jumlah" id="jumlah" required min="1" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-green-500 focus:border-green-500">
@@ -47,5 +52,19 @@
         </form>
     </div>
 </div>
-@endsection
 
+<script>
+function syncExpiredAt() {
+    const tipe = document.getElementById('tipe');
+    const wrap = document.getElementById('expiredAtWrap');
+    if (!tipe || !wrap) return;
+
+    wrap.style.display = tipe.value === 'masuk' ? 'block' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    syncExpiredAt();
+    document.getElementById('tipe')?.addEventListener('change', syncExpiredAt);
+});
+</script>
+@endsection

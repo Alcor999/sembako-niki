@@ -18,7 +18,7 @@ class ProductController extends Controller
 
         // Search
         if ($request->has('search') && $request->search) {
-            $query->where('nama_produk', 'like', '%' . $request->search . '%');
+            $query->where('nama_produk', 'like', '%'.$request->search.'%');
         }
 
         $products = $query->orderBy('created_at', 'desc')->paginate(12);
@@ -30,6 +30,7 @@ class ProductController extends Controller
     public function show(Product $product)
     {
         $product->load('reviews.user');
+
         return view('products.show', compact('product'));
     }
 }

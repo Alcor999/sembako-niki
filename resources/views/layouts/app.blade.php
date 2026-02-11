@@ -250,6 +250,16 @@
                                             </svg>
                                             Smart Restock
                                         </a>
+                                        <a href="{{ route('admin.expired-stock') }}"
+                                            class="flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 transition-colors">
+                                            <svg class="w-5 h-5 mr-3 text-gray-400" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M12 8v4m0 4h.01M12 2a10 10 0 100 20 10 10 0 000-20z">
+                                                </path>
+                                            </svg>
+                                            Monitoring Kadaluarsa
+                                        </a>
                                         <div class="border-t border-gray-100 my-1"></div>
                                     @elseif(Auth::user()->role === 'kasir')
                                         <a href="{{ route('kasir.dashboard') }}"

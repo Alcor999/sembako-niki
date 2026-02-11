@@ -65,7 +65,7 @@ class KasirController extends Controller
         // Validasi stok dan hitung total
         foreach ($request->items as $item) {
             $product = Product::find($item['product_id']);
-            if (! $product || $product->stok < $item['qty']) {
+            if (! $product || $product->availableStock() < $item['qty']) {
                 return redirect()->back()->with('error', 'Stok tidak mencukupi untuk '.$product->nama_produk);
             }
 
@@ -104,7 +104,13 @@ class KasirController extends Controller
             ]);
 
             // Kurangi stok
-            $item['product']->decrement('stok', $item['qty']);
+            try {
+                $item['product']->consumeStock($item['qty']);
+            } catch (\Throwable $t) {
+                $transaction->update(['status_pembayaran' => 'failed']);
+
+                return redirect()->back()->with('error', 'Stok tidak mencukupi untuk menyelesaikan transaksi');
+            }
 
             // Catat stok keluar
             StokBarang::create([
@@ -164,9 +170,16 @@ class KasirController extends Controller
         ]);
 
         // Update stock
+        $transaction->loadMissing('transactionDetails.product');
         foreach ($transaction->transactionDetails as $detail) {
             $product = $detail->product;
-            $product->decrement('stok', $detail->qty);
+            try {
+                $product->consumeStock($detail->qty);
+            } catch (\Throwable $t) {
+                $transaction->update(['status_pembayaran' => 'failed']);
+
+                return redirect()->back()->with('error', 'Stok tidak mencukupi untuk menyelesaikan transaksi');
+            }
 
             StokBarang::create([
                 'product_id' => $product->id,

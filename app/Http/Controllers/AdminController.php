@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Models\StokBarang;
 use App\Services\ForecastService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -46,8 +48,8 @@ class AdminController extends Controller
             ->get();
 
         // Format data untuk chart
-        $revenue_dates = $revenue_data->map(fn($item) => \Carbon\Carbon::parse($item->date)->format('d M'))->toArray();
-        $revenue_amounts = $revenue_data->map(fn($item) => $item->total)->toArray();
+        $revenue_dates = $revenue_data->map(fn ($item) => \Carbon\Carbon::parse($item->date)->format('d M'))->toArray();
+        $revenue_amounts = $revenue_data->map(fn ($item) => $item->total)->toArray();
 
         return view('admin.dashboard', compact('stats', 'recent_transactions', 'top_products', 'revenue_dates', 'revenue_amounts'));
     }
@@ -55,6 +57,7 @@ class AdminController extends Controller
     public function products()
     {
         $products = Product::orderBy('created_at', 'desc')->paginate(15);
+
         return view('admin.products.index', compact('products'));
     }
 
@@ -118,18 +121,21 @@ class AdminController extends Controller
     public function destroyProduct(Product $product)
     {
         $product->delete();
+
         return redirect()->route('admin.products')->with('success', 'Produk berhasil dihapus');
     }
 
     public function transactions()
     {
         $transactions = Transaction::with('user')->orderBy('created_at', 'desc')->paginate(20);
+
         return view('admin.transactions', compact('transactions'));
     }
 
     public function users()
     {
         $users = User::orderBy('created_at', 'desc')->paginate(20);
+
         return view('admin.users', compact('users'));
     }
 
@@ -149,15 +155,15 @@ class AdminController extends Controller
 
         // Laporan Produk Terlaris
         $best_sellers = Product::select(
-                'products.id', 
-                'products.nama_produk', 
-                'products.kategori', 
-                'products.harga', 
-                'products.stok', 
-                'products.satuan',
-                'products.gambar',
-                DB::raw('SUM(transaction_details.qty) as total_sold')
-            )
+            'products.id',
+            'products.nama_produk',
+            'products.kategori',
+            'products.harga',
+            'products.stok',
+            'products.satuan',
+            'products.gambar',
+            DB::raw('SUM(transaction_details.qty) as total_sold')
+        )
             ->join('transaction_details', 'products.id', '=', 'transaction_details.product_id')
             ->join('transactions', 'transaction_details.transaction_id', '=', 'transactions.id')
             ->where('transactions.status_pembayaran', 'paid')
@@ -172,6 +178,7 @@ class AdminController extends Controller
     public function prediksiStok(ForecastService $forecastService)
     {
         $predictions = $forecastService->forecastDaysToStockout();
+
         return view('admin.prediksi-stok', compact('predictions'));
     }
 
@@ -218,5 +225,53 @@ class AdminController extends Controller
         $summary['profit_margin'] = $summary['total_revenue'] > 0 ? round(($summary['total_profit'] / $summary['total_revenue']) * 100, 2) : 0;
 
         return view('admin.profit-report', compact('products', 'summary'));
+    }
+
+    public function expiredStock(Request $request)
+    {
+        if (! Schema::hasTable('product_batches')) {
+            return redirect()->route('admin.dashboard')->with('error', 'Fitur batch stok belum aktif. Jalankan migrasi terlebih dahulu.');
+        }
+
+        $days = (int) $request->query('days', 30);
+        if ($days <= 0) {
+            $days = 30;
+        }
+
+        $status = $request->query('status', 'all');
+        $today = Carbon::today();
+        $nearUntil = $today->copy()->addDays($days);
+
+        $query = ProductBatch::query()
+            ->with(['product', 'supplier', 'purchase'])
+            ->where('qty_remaining', '>', 0)
+            ->whereNotNull('expired_at');
+
+        if ($status === 'expired') {
+            $query->where('expired_at', '<', $today->toDateString());
+        } elseif ($status === 'near') {
+            $query->whereBetween('expired_at', [$today->toDateString(), $nearUntil->toDateString()]);
+        }
+
+        $batches = $query
+            ->orderBy('expired_at')
+            ->orderBy('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        $summary = [
+            'expired_count' => ProductBatch::query()
+                ->where('qty_remaining', '>', 0)
+                ->whereNotNull('expired_at')
+                ->where('expired_at', '<', $today->toDateString())
+                ->count(),
+            'near_count' => ProductBatch::query()
+                ->where('qty_remaining', '>', 0)
+                ->whereNotNull('expired_at')
+                ->whereBetween('expired_at', [$today->toDateString(), $nearUntil->toDateString()])
+                ->count(),
+        ];
+
+        return view('admin.expired-stock', compact('batches', 'days', 'status', 'summary'));
     }
 }

@@ -40,6 +40,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse($products as $index => $product)
                             <tr class="table-row-animate" style="animation-delay: {{ $index * 0.05 }}s">
+                                @php($availableStock = $product->availableStock())
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center">
                                         <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mr-3">
@@ -63,22 +64,25 @@
                                         {{ number_format($product->harga, 0, ',', '.') }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    @if($product->stok <= 10)
+                                    @if($availableStock <= 10)
                                         <span
                                             class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                             <span class="w-2 h-2 bg-red-500 rounded-full mr-2 animate-pulse"></span>
-                                            {{ $product->stok }} {{ $product->satuan }}
+                                            {{ $availableStock }} {{ $product->satuan }}
                                         </span>
-                                    @elseif($product->stok <= 50)
+                                    @elseif($availableStock <= 50)
                                         <span
                                             class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                            {{ $product->stok }} {{ $product->satuan }}
+                                            {{ $availableStock }} {{ $product->satuan }}
                                         </span>
                                     @else
                                         <span
                                             class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                            {{ $product->stok }} {{ $product->satuan }}
+                                            {{ $availableStock }} {{ $product->satuan }}
                                         </span>
+                                    @endif
+                                    @if($availableStock !== (int) $product->stok)
+                                        <div class="text-xs text-gray-500 mt-1">Total: {{ $product->stok }} {{ $product->satuan }}</div>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-center">

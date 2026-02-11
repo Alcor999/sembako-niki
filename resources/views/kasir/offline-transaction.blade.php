@@ -42,10 +42,11 @@
                                 onchange="calculateTotal()">
                                 <option value="">Pilih Produk</option>
                                 @foreach($products as $product)
+                                    @php($availableStock = $product->availableStock())
                                     <option value="{{ $product->id }}" data-price="{{ $product->harga }}"
-                                        data-stock="{{ $product->stok }}">
+                                        data-stock="{{ $availableStock }}">
                                         {{ $product->nama_produk }} - Rp {{ number_format($product->harga, 0, ',', '.') }}
-                                        (Stok: {{ $product->stok }})
+                                        (Stok: {{ $availableStock }})
                                     </option>
                                 @endforeach
                             </select>
@@ -161,8 +162,9 @@
                     <select name="items[${itemIndex}][product_id]" required class="product-select w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all" onchange="calculateTotal()">
                         <option value="">Pilih Produk</option>
                         @foreach($products as $product)
-                            <option value="{{ $product->id }}" data-price="{{ $product->harga }}" data-stock="{{ $product->stok }}">
-                                {{ $product->nama_produk }} - Rp {{ number_format($product->harga, 0, ',', '.') }} (Stok: {{ $product->stok }})
+                            @php($availableStock = $product->availableStock())
+                            <option value="{{ $product->id }}" data-price="{{ $product->harga }}" data-stock="{{ $availableStock }}">
+                                {{ $product->nama_produk }} - Rp {{ number_format($product->harga, 0, ',', '.') }} (Stok: {{ $availableStock }})
                             </option>
                         @endforeach
                     </select>
