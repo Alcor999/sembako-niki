@@ -7,6 +7,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         const tipePengirimanInputs = document.querySelectorAll('input[name="tipe_pengiriman"]');
         const metodePembayaranInputs = document.querySelectorAll('input[name="metode_pembayaran"]');
+        const deliveryOptionsSection = document.getElementById('delivery-options');
         const ongkirDisplay = document.getElementById('ongkir-display');
         const totalDisplay = document.getElementById('total-display');
         const subtotal = {{ $total }};
@@ -31,7 +32,68 @@
             input.addEventListener('change', updateTotal);
         });
 
+        function refreshVisualState(groupName) {
+            document.querySelectorAll(`input[name="${groupName}"]`).forEach(i => {
+                const card = i.closest('.option-card');
+                if (!card) {
+                    return;
+                }
+
+                card.classList.remove('ring-2', 'ring-green-500', 'border-green-500', 'bg-green-50');
+                card.classList.add('border-gray-200');
+
+                if (i.checked) {
+                    card.classList.remove('border-gray-200');
+                    card.classList.add('ring-2', 'ring-green-500', 'border-green-500', 'bg-green-50');
+                }
+            });
+        }
+
+        function enforceCashPickup() {
+            const metode = document.querySelector('input[name="metode_pembayaran"]:checked')?.value || 'midtrans';
+            const pickupInput = document.querySelector('input[name="tipe_pengiriman"][value="pickup"]');
+            const deliveryInput = document.querySelector('input[name="tipe_pengiriman"][value="delivery"]');
+            const deliveryCard = deliveryInput?.closest('.option-card');
+
+            if (metode === 'cash') {
+                if (pickupInput) {
+                    pickupInput.checked = true;
+                    pickupInput.dispatchEvent(new Event('change'));
+                }
+                if (deliveryInput) {
+                    deliveryInput.disabled = true;
+                }
+                if (deliveryCard) {
+                    deliveryCard.classList.add('opacity-50', 'pointer-events-none');
+                }
+                if (deliveryOptionsSection) {
+                    deliveryOptionsSection.classList.add('hidden');
+                }
+                refreshVisualState('tipe_pengiriman');
+                return;
+            }
+
+            if (deliveryInput) {
+                deliveryInput.disabled = false;
+            }
+            if (deliveryCard) {
+                deliveryCard.classList.remove('opacity-50', 'pointer-events-none');
+            }
+            if (deliveryOptionsSection) {
+                deliveryOptionsSection.classList.remove('hidden');
+            }
+        }
+
+        metodePembayaranInputs.forEach(input => {
+            input.addEventListener('change', function() {
+                enforceCashPickup();
+                updateTotal();
+                refreshVisualState('metode_pembayaran');
+            });
+        });
+
         // Initial update
+        enforceCashPickup();
         updateTotal();
 
         // Card selection effect
@@ -39,6 +101,9 @@
             card.addEventListener('click', function() {
                 const input = this.querySelector('input[type="radio"]');
                 if (input) {
+                    if (input.disabled) {
+                        return;
+                    }
                     input.checked = true;
                     input.dispatchEvent(new Event('change'));
                     
@@ -108,7 +173,7 @@
                 </div>
 
                 <!-- Delivery Options -->
-                <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="bg-white rounded-xl shadow-lg p-6" id="delivery-options">
                     <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
                         <svg class="w-6 h-6 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path>

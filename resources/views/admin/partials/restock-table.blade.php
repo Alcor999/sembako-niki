@@ -117,14 +117,22 @@
                     <td class="px-6 py-4 whitespace-nowrap text-center">
                         @if($item['best_supplier'] && $item['suggested_qty'] > 0)
                             <form action="{{ route('admin.smart-restock.quick', $item['product']) }}" method="POST"
-                                class="inline">
+                                class="inline"
+                                id="quick-po-{{ $type }}-{{ $index }}-{{ $item['product']->id }}">
                                 @csrf
                                 <input type="hidden" name="supplier_id" value="{{ $item['best_supplier']->id }}">
                                 <input type="hidden" name="qty" value="{{ $item['suggested_qty'] }}">
                                 <input type="hidden" name="hpp" value="{{ $item['best_supplier']->pivot->hpp }}">
-                                <button type="submit"
+                                <button type="button"
                                     class="inline-flex items-center px-3 py-1.5 bg-gradient-to-r from-green-500 to-emerald-600 text-white text-xs font-semibold rounded-lg shadow hover:shadow-md hover:scale-105 transition-all duration-200"
-                                    onclick="return confirm('Buat PO untuk {{ $item['product']->nama_produk }}?')">
+                                    data-quick-po-trigger="true"
+                                    data-form-id="quick-po-{{ $type }}-{{ $index }}-{{ $item['product']->id }}"
+                                    data-product-name="{{ $item['product']->nama_produk }}"
+                                    data-product-unit="{{ $item['product']->satuan }}"
+                                    data-supplier-name="{{ $item['best_supplier']->nama_supplier }}"
+                                    data-supplier-id="{{ $item['best_supplier']->id }}"
+                                    data-qty="{{ $item['suggested_qty'] }}"
+                                    data-hpp="{{ $item['best_supplier']->pivot->hpp }}">
                                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>

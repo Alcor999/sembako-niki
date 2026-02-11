@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\Product;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ProductSeeder extends Seeder
 {
@@ -13,6 +14,29 @@ class ProductSeeder extends Seeder
      */
     public function run(): void
     {
+        $dumpPath = base_path('u160324411_sembako_db.sql');
+        if (Schema::hasTable('products') && is_file($dumpPath)) {
+            $handle = fopen($dumpPath, 'r');
+            if ($handle !== false) {
+                while (($line = fgets($handle)) !== false) {
+                    $trimmedLine = ltrim($line);
+                    if (! str_starts_with($trimmedLine, 'INSERT INTO `products`')) {
+                        continue;
+                    }
+
+                    $statement = $trimmedLine;
+                    while (! str_contains($statement, ';') && ($nextLine = fgets($handle)) !== false) {
+                        $statement .= $nextLine;
+                    }
+
+                    $statement = str_replace('INSERT INTO `products`', 'INSERT IGNORE INTO `products`', $statement);
+                    DB::unprepared($statement);
+                }
+
+                fclose($handle);
+            }
+        }
+
         $products = [
             // Beras & Makanan Pokok
             [
@@ -25,12 +49,57 @@ class ProductSeeder extends Seeder
                 'gambar' => null,
             ],
             [
+                'nama_produk' => 'Beras Medium 10kg',
+                'kategori' => 'Beras & Makanan Pokok',
+                'harga' => 135000,
+                'stok' => 25,
+                'satuan' => 'karung',
+                'deskripsi' => 'Beras medium untuk konsumsi harian',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Beras Ramos 5kg',
+                'kategori' => 'Beras & Makanan Pokok',
+                'harga' => 72000,
+                'stok' => 30,
+                'satuan' => 'kg',
+                'deskripsi' => 'Beras ramos pulen, cocok untuk keluarga',
+                'gambar' => null,
+            ],
+            [
                 'nama_produk' => 'Mie Instan Indomie',
                 'kategori' => 'Makanan Instan',
                 'harga' => 3000,
                 'stok' => 100,
                 'satuan' => 'pcs',
                 'deskripsi' => 'Mie instan rasa Ayam Bawang',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Indomie Goreng',
+                'kategori' => 'Makanan Instan',
+                'harga' => 3200,
+                'stok' => 180,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Mie instan goreng favorit',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Indomie Kari Ayam',
+                'kategori' => 'Makanan Instan',
+                'harga' => 3200,
+                'stok' => 160,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Mie instan kuah kari ayam',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Pop Mie Ayam Bawang',
+                'kategori' => 'Makanan Instan',
+                'harga' => 6500,
+                'stok' => 90,
+                'satuan' => 'cup',
+                'deskripsi' => 'Mie instan cup rasa ayam bawang',
                 'gambar' => null,
             ],
             [
@@ -43,6 +112,24 @@ class ProductSeeder extends Seeder
                 'gambar' => null,
             ],
             [
+                'nama_produk' => 'Minyak Goreng Pouch 1L',
+                'kategori' => 'Minyak & Lemak',
+                'harga' => 18000,
+                'stok' => 120,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Minyak goreng kemasan pouch 1 liter',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Minyak Kelapa 1L',
+                'kategori' => 'Minyak & Lemak',
+                'harga' => 22000,
+                'stok' => 45,
+                'satuan' => 'botol',
+                'deskripsi' => 'Minyak kelapa untuk masak dan goreng',
+                'gambar' => null,
+            ],
+            [
                 'nama_produk' => 'Gula Pasir 1kg',
                 'kategori' => 'Bumbu & Penyedap',
                 'harga' => 15000,
@@ -52,12 +139,30 @@ class ProductSeeder extends Seeder
                 'gambar' => null,
             ],
             [
+                'nama_produk' => 'Gula Merah 1kg',
+                'kategori' => 'Bumbu & Penyedap',
+                'harga' => 28000,
+                'stok' => 40,
+                'satuan' => 'kg',
+                'deskripsi' => 'Gula merah untuk masakan dan minuman',
+                'gambar' => null,
+            ],
+            [
                 'nama_produk' => 'Garam Halus 1kg',
                 'kategori' => 'Bumbu & Penyedap',
                 'harga' => 5000,
                 'stok' => 90,
                 'satuan' => 'kg',
                 'deskripsi' => 'Garam halus untuk masakan',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Garam Beryodium 500gr',
+                'kategori' => 'Bumbu & Penyedap',
+                'harga' => 4500,
+                'stok' => 110,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Garam beryodium kemasan 500 gram',
                 'gambar' => null,
             ],
             [
@@ -79,6 +184,24 @@ class ProductSeeder extends Seeder
                 'gambar' => null,
             ],
             [
+                'nama_produk' => 'Bawang Bombay 500gr',
+                'kategori' => 'Sayuran',
+                'harga' => 18000,
+                'stok' => 35,
+                'satuan' => 'gr',
+                'deskripsi' => 'Bawang bombay segar untuk masakan',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Cabe Rawit Merah 250gr',
+                'kategori' => 'Sayuran',
+                'harga' => 16000,
+                'stok' => 30,
+                'satuan' => 'gr',
+                'deskripsi' => 'Cabe rawit merah pedas segar',
+                'gambar' => null,
+            ],
+            [
                 'nama_produk' => 'Telur Ayam Ras 1kg',
                 'kategori' => 'Protein Hewani',
                 'harga' => 28000,
@@ -88,12 +211,48 @@ class ProductSeeder extends Seeder
                 'gambar' => null,
             ],
             [
+                'nama_produk' => 'Telur Ayam Kampung 1kg',
+                'kategori' => 'Protein Hewani',
+                'harga' => 42000,
+                'stok' => 45,
+                'satuan' => 'kg',
+                'deskripsi' => 'Telur ayam kampung segar',
+                'gambar' => null,
+            ],
+            [
                 'nama_produk' => 'Ayam Potong 1kg',
                 'kategori' => 'Protein Hewani',
                 'harga' => 45000,
                 'stok' => 50,
                 'satuan' => 'kg',
                 'deskripsi' => 'Ayam potong segar',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Tahu Putih 10 pcs',
+                'kategori' => 'Protein Nabati',
+                'harga' => 12000,
+                'stok' => 50,
+                'satuan' => 'pak',
+                'deskripsi' => 'Tahu putih siap olah, 10 pcs per pak',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Tempe Bungkus 5 pcs',
+                'kategori' => 'Protein Nabati',
+                'harga' => 10000,
+                'stok' => 60,
+                'satuan' => 'pak',
+                'deskripsi' => 'Tempe bungkus, 5 pcs per pak',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Tepung Terigu 1kg',
+                'kategori' => 'Beras & Makanan Pokok',
+                'harga' => 13000,
+                'stok' => 70,
+                'satuan' => 'kg',
+                'deskripsi' => 'Tepung terigu serbaguna',
                 'gambar' => null,
             ],
             [
@@ -133,6 +292,15 @@ class ProductSeeder extends Seeder
                 'gambar' => null,
             ],
             [
+                'nama_produk' => 'Mie Sedaap Soto',
+                'kategori' => 'Makanan Instan',
+                'harga' => 3500,
+                'stok' => 85,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Mie instan kuah rasa soto',
+                'gambar' => null,
+            ],
+            [
                 'nama_produk' => 'Susu UHT Frisian Flag',
                 'kategori' => 'Susu & Minuman',
                 'harga' => 12000,
@@ -150,10 +318,208 @@ class ProductSeeder extends Seeder
                 'deskripsi' => 'Air mineral Aqua',
                 'gambar' => null,
             ],
+            [
+                'nama_produk' => 'Le Minerale 600ml',
+                'kategori' => 'Minuman',
+                'harga' => 3500,
+                'stok' => 180,
+                'satuan' => 'botol',
+                'deskripsi' => 'Air mineral kemasan 600ml',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Floridina Orange 360ml',
+                'kategori' => 'Minuman',
+                'harga' => 4500,
+                'stok' => 120,
+                'satuan' => 'botol',
+                'deskripsi' => 'Minuman jeruk dengan bulir',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Kopiko Coffee Candy 150gr',
+                'kategori' => 'Snack & Permen',
+                'harga' => 14500,
+                'stok' => 90,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Permen kopi dengan rasa khas',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Roma Malkist 135gr',
+                'kategori' => 'Snack & Biskuit',
+                'harga' => 12000,
+                'stok' => 85,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Biskuit malkist renyah',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Beng Beng 25gr',
+                'kategori' => 'Snack & Cokelat',
+                'harga' => 3000,
+                'stok' => 150,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Wafer cokelat karamel',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Energen Cokelat 10 sachet',
+                'kategori' => 'Sereal & Minuman',
+                'harga' => 26000,
+                'stok' => 60,
+                'satuan' => 'box',
+                'deskripsi' => 'Minuman sereal instan rasa cokelat',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Chitato Sapi Panggang 68gr',
+                'kategori' => 'Snack & Keripik',
+                'harga' => 12000,
+                'stok' => 75,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Keripik kentang rasa sapi panggang',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Rinso Detergent 900gr',
+                'kategori' => 'Kebutuhan Rumah Tangga',
+                'harga' => 23000,
+                'stok' => 70,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Detergent bubuk untuk pakaian',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Sunlight Lemon 750ml',
+                'kategori' => 'Kebutuhan Rumah Tangga',
+                'harga' => 16500,
+                'stok' => 80,
+                'satuan' => 'botol',
+                'deskripsi' => 'Sabun cuci piring aroma lemon',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Lifebuoy Sabun Mandi 110gr',
+                'kategori' => 'Perawatan Diri',
+                'harga' => 4500,
+                'stok' => 200,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Sabun mandi batang',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Pepsodent Pasta Gigi 225gr',
+                'kategori' => 'Perawatan Diri',
+                'harga' => 18500,
+                'stok' => 65,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Pasta gigi untuk keluarga',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Royco Kaldu Ayam 230gr',
+                'kategori' => 'Bumbu & Penyedap',
+                'harga' => 17000,
+                'stok' => 75,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Kaldu bubuk rasa ayam',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'So Klin Detergent 800gr',
+                'kategori' => 'Kebutuhan Rumah Tangga',
+                'harga' => 19000,
+                'stok' => 75,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Detergent bubuk untuk pakaian',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Daia Detergent 900gr',
+                'kategori' => 'Kebutuhan Rumah Tangga',
+                'harga' => 18500,
+                'stok' => 75,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Detergent bubuk wangi tahan lama',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'GIV Sabun Mandi 3pcs',
+                'kategori' => 'Perawatan Diri',
+                'harga' => 12000,
+                'stok' => 90,
+                'satuan' => 'pak',
+                'deskripsi' => 'Sabun mandi batang, 3 pcs per pak',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Tisu Gulung 10 roll',
+                'kategori' => 'Kebutuhan Rumah Tangga',
+                'harga' => 29000,
+                'stok' => 45,
+                'satuan' => 'pak',
+                'deskripsi' => 'Tisu gulung ekonomis 10 roll',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Teh Celup 25 pcs',
+                'kategori' => 'Minuman',
+                'harga' => 11000,
+                'stok' => 70,
+                'satuan' => 'box',
+                'deskripsi' => 'Teh celup isi 25 kantong',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Kopi Bubuk 250gr',
+                'kategori' => 'Minuman',
+                'harga' => 18000,
+                'stok' => 55,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Kopi bubuk untuk seduh',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Air Mineral Galon 19L',
+                'kategori' => 'Minuman',
+                'harga' => 22000,
+                'stok' => 25,
+                'satuan' => 'galon',
+                'deskripsi' => 'Air mineral galon 19 liter',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Gas LPG 3kg',
+                'kategori' => 'Kebutuhan Rumah Tangga',
+                'harga' => 21000,
+                'stok' => 20,
+                'satuan' => 'tabung',
+                'deskripsi' => 'Gas LPG 3kg untuk kebutuhan dapur',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Kerupuk Udang 250gr',
+                'kategori' => 'Snack & Kerupuk',
+                'harga' => 15000,
+                'stok' => 40,
+                'satuan' => 'pcs',
+                'deskripsi' => 'Kerupuk udang siap goreng',
+                'gambar' => null,
+            ],
+            [
+                'nama_produk' => 'Kacang Tanah 500gr',
+                'kategori' => 'Kacang & Biji',
+                'harga' => 19000,
+                'stok' => 35,
+                'satuan' => 'gr',
+                'deskripsi' => 'Kacang tanah pilihan untuk camilan',
+                'gambar' => null,
+            ],
         ];
 
         foreach ($products as $product) {
-            Product::create($product);
+            Product::firstOrCreate(['nama_produk' => $product['nama_produk']], $product);
         }
     }
 }

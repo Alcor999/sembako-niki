@@ -197,4 +197,193 @@
             @endif
         </div>
     </div>
+
+    <div id="quickPoModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-hidden="true">
+        <div id="quickPoOverlay" class="absolute inset-0 bg-black/40"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
+                <div class="px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-600">
+                    <h3 class="text-lg font-bold text-white">Buat Purchase Order</h3>
+                    <p class="text-white/90 text-sm mt-1" id="quickPoSubtitle"></p>
+                </div>
+
+                <div class="px-6 py-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Supplier</label>
+                            <div class="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-900"
+                                id="quickPoSupplier"></div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Produk</label>
+                            <div class="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-900"
+                                id="quickPoProduct"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Qty</label>
+                            <div class="flex items-center gap-2">
+                                <input id="quickPoQty" type="number" min="1"
+                                    class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                                <span class="text-sm text-gray-600 whitespace-nowrap" id="quickPoUnit"></span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">HPP</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2.5 text-sm text-gray-500">Rp</span>
+                                <input id="quickPoHpp" type="number" min="0" step="0.01"
+                                    class="w-full pl-10 pr-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
+                        <div>
+                            <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Estimasi Total</p>
+                            <p class="text-lg font-bold text-emerald-800" id="quickPoEstimated"></p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-emerald-700">PO dibuat sebagai draft</p>
+                            <p class="text-xs text-emerald-700">Bisa diedit di halaman PO</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+                    <button type="button" id="quickPoCancel"
+                        class="px-4 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 font-semibold hover:bg-gray-100">
+                        Batalkan
+                    </button>
+                    <button type="button" id="quickPoConfirm"
+                        class="px-4 py-2 rounded-lg bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold shadow hover:shadow-md">
+                        Buat PO
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var modal = document.getElementById('quickPoModal');
+            var overlay = document.getElementById('quickPoOverlay');
+            var cancelBtn = document.getElementById('quickPoCancel');
+            var confirmBtn = document.getElementById('quickPoConfirm');
+            var subtitle = document.getElementById('quickPoSubtitle');
+            var supplierEl = document.getElementById('quickPoSupplier');
+            var productEl = document.getElementById('quickPoProduct');
+            var unitEl = document.getElementById('quickPoUnit');
+            var qtyInput = document.getElementById('quickPoQty');
+            var hppInput = document.getElementById('quickPoHpp');
+            var estimatedEl = document.getElementById('quickPoEstimated');
+
+            var activeFormId = null;
+            var activeSupplierId = null;
+
+            function formatRupiah(value) {
+                var n = Number(value || 0);
+                if (!Number.isFinite(n)) {
+                    n = 0;
+                }
+                return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(n);
+            }
+
+            function recalc() {
+                var qty = Number(qtyInput.value || 0);
+                var hpp = Number(hppInput.value || 0);
+                var total = qty * hpp;
+                estimatedEl.textContent = formatRupiah(total);
+            }
+
+            function openModal(payload) {
+                activeFormId = payload.formId;
+                activeSupplierId = payload.supplierId;
+
+                supplierEl.textContent = payload.supplierName;
+                productEl.textContent = payload.productName;
+                unitEl.textContent = payload.productUnit || '';
+                qtyInput.value = payload.qty;
+                hppInput.value = payload.hpp;
+                subtitle.textContent = 'Konfirmasi PO untuk ' + payload.productName;
+
+                recalc();
+
+                modal.classList.remove('hidden');
+                modal.setAttribute('aria-hidden', 'false');
+                qtyInput.focus();
+            }
+
+            function closeModal() {
+                modal.classList.add('hidden');
+                modal.setAttribute('aria-hidden', 'true');
+                activeFormId = null;
+                activeSupplierId = null;
+            }
+
+            document.querySelectorAll('[data-quick-po-trigger="true"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    openModal({
+                        formId: btn.dataset.formId,
+                        productName: btn.dataset.productName,
+                        productUnit: btn.dataset.productUnit,
+                        supplierName: btn.dataset.supplierName,
+                        supplierId: btn.dataset.supplierId,
+                        qty: btn.dataset.qty,
+                        hpp: btn.dataset.hpp
+                    });
+                });
+            });
+
+            qtyInput.addEventListener('input', recalc);
+            hppInput.addEventListener('input', recalc);
+
+            overlay.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    closeModal();
+                }
+            });
+
+            confirmBtn.addEventListener('click', function () {
+                if (!activeFormId) {
+                    closeModal();
+                    return;
+                }
+
+                var form = document.getElementById(activeFormId);
+                if (!form) {
+                    closeModal();
+                    return;
+                }
+
+                var qty = Number(qtyInput.value || 0);
+                var hpp = Number(hppInput.value || 0);
+
+                if (!Number.isFinite(qty) || qty < 1 || !Number.isFinite(hpp) || hpp < 0) {
+                    return;
+                }
+
+                var supplierInput = form.querySelector('input[name="supplier_id"]');
+                var qtyHidden = form.querySelector('input[name="qty"]');
+                var hppHidden = form.querySelector('input[name="hpp"]');
+
+                if (supplierInput && activeSupplierId) {
+                    supplierInput.value = activeSupplierId;
+                }
+                if (qtyHidden) {
+                    qtyHidden.value = String(qty);
+                }
+                if (hppHidden) {
+                    hppHidden.value = String(hpp);
+                }
+
+                form.submit();
+            });
+        });
+    </script>
 @endsection

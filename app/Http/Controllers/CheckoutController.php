@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\StokBarang;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
-use App\Models\StokBarang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -57,16 +57,19 @@ class CheckoutController extends Controller
     public function process(Request $request)
     {
         // Prevent double submission
-        $sessionKey = 'last_checkout_' . Auth::id();
+        $sessionKey = 'last_checkout_'.Auth::id();
         if ($request->session()->has($sessionKey)) {
             return redirect()->route('cart.index')->with('error', 'Transaksi sedang diproses, mohon tunggu...');
         }
         $request->session()->put($sessionKey, now());
-        
+
         $request->validate([
             'metode_pembayaran' => 'required|in:cash,midtrans',
             'tipe_pengiriman' => 'required|in:pickup,delivery',
         ]);
+
+        $metodePembayaran = $request->metode_pembayaran;
+        $tipePengiriman = $metodePembayaran === 'cash' ? 'pickup' : $request->tipe_pengiriman;
 
         $cart = Session::get('cart', []);
         if (empty($cart)) {
@@ -76,8 +79,8 @@ class CheckoutController extends Controller
         // Validasi stok
         foreach ($cart as $productId => $quantity) {
             $product = Product::find($productId);
-            if (!$product || $product->stok < $quantity) {
-                return redirect()->route('cart.index')->with('error', 'Stok tidak mencukupi untuk ' . $product->nama_produk);
+            if (! $product || $product->stok < $quantity) {
+                return redirect()->route('cart.index')->with('error', 'Stok tidak mencukupi untuk '.$product->nama_produk);
             }
         }
 
@@ -96,16 +99,13 @@ class CheckoutController extends Controller
         }
 
         // Ongkir based on delivery type
-        $tipePengiriman = $request->tipe_pengiriman;
         $ongkir = $tipePengiriman === 'pickup' ? 0 : 5000;
         $totalBayar = $total + $ongkir;
-
-        $metodePembayaran = $request->metode_pembayaran;
 
         // Create transaction
         $transaction = Transaction::create([
             'user_id' => Auth::id(),
-            'kode_transaksi' => 'TRX-' . now()->format('YmdHisu') . '-' . Auth::id(),
+            'kode_transaksi' => 'TRX-'.now()->format('YmdHisu').'-'.Auth::id(),
             'tanggal_transaksi' => now(),
             'total_harga' => $total,
             'ongkir' => $ongkir,
@@ -136,6 +136,7 @@ class CheckoutController extends Controller
         if ($metodePembayaran === 'cash') {
             // Load transaction details
             $transaction->load('transactionDetails.product');
+
             return view('checkout.cash-receipt', compact('transaction'));
         }
 
@@ -155,11 +156,12 @@ class CheckoutController extends Controller
 
         try {
             $snapToken = Snap::getSnapToken($params);
+
             return view('checkout.payment', compact('snapToken', 'transaction'));
         } catch (\Exception $e) {
             // Fallback: jika Midtrans error, langsung paid
             $transaction->update(['status_pembayaran' => 'paid']);
-            
+
             // Update stok
             foreach ($transaction->transactionDetails as $detail) {
                 $product = $detail->product;
@@ -169,10 +171,10 @@ class CheckoutController extends Controller
                     'product_id' => $product->id,
                     'tipe' => 'keluar',
                     'jumlah' => $detail->qty,
-                    'keterangan' => 'Penjualan - ' . $transaction->kode_transaksi,
+                    'keterangan' => 'Penjualan - '.$transaction->kode_transaksi,
                 ]);
             }
-            
+
             return redirect()->route('transactions.show', $transaction)
                 ->with('success', 'Transaksi berhasil! Status: Lunas');
         }
@@ -181,11 +183,12 @@ class CheckoutController extends Controller
     public function cashReceipt(Transaction $transaction)
     {
         // Verify ownership
-        if ($transaction->user_id !== Auth::id() && !in_array(Auth::user()->role, ['admin', 'kasir'])) {
+        if ($transaction->user_id !== Auth::id() && ! in_array(Auth::user()->role, ['admin', 'kasir'])) {
             abort(403, 'Unauthorized');
         }
 
         $transaction->load('transactionDetails.product', 'user');
+
         return view('checkout.cash-receipt', compact('transaction'));
     }
 
@@ -204,8 +207,9 @@ class CheckoutController extends Controller
 
         $transaction = Transaction::where('kode_transaksi', $orderId)->first();
 
-        if (!$transaction) {
+        if (! $transaction) {
             \Log::error('Transaction not found', ['order_id' => $orderId]);
+
             return response()->json(['status' => 'error', 'message' => 'Transaction not found']);
         }
 
@@ -216,9 +220,9 @@ class CheckoutController extends Controller
 
         if ($statusCode == 200 && in_array($transactionStatus, ['settlement', 'capture'])) {
             $transaction->update(['status_pembayaran' => 'paid']);
-            
+
             \Log::info('Payment status updated to paid');
-            
+
             // Update stok barang keluar
             foreach ($transaction->transactionDetails as $detail) {
                 $product = $detail->product;
@@ -228,7 +232,7 @@ class CheckoutController extends Controller
                     'product_id' => $product->id,
                     'tipe' => 'keluar',
                     'jumlah' => $detail->qty,
-                    'keterangan' => 'Penjualan - ' . $transaction->kode_transaksi,
+                    'keterangan' => 'Penjualan - '.$transaction->kode_transaksi,
                 ]);
             }
 
@@ -236,12 +240,14 @@ class CheckoutController extends Controller
         } elseif ($statusCode == 200 && in_array($transactionStatus, ['expire', 'cancel', 'deny'])) {
             $transaction->update(['status_pembayaran' => 'failed']);
             \Log::info('Payment status updated to failed');
+
             return response()->json(['status' => 'failed']);
         } else {
             \Log::warning('Unknown transaction status', [
                 'transaction_status' => $transactionStatus,
                 'status_code' => $statusCode,
             ]);
+
             return response()->json(['status' => 'pending']);
         }
     }
