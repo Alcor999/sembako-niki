@@ -187,6 +187,22 @@
                         <p class="text-gray-600 text-sm mt-1">Manajemen supplier dan harga</p>
                     </a>
 
+                    <a href="{{ route('admin.purchases.index') }}"
+                        class="bg-white rounded-xl shadow-sm hover:shadow-lg hover:scale-105 transition-all p-6 group">
+                        <div class="flex items-center mb-3">
+                            <div class="p-2 bg-teal-100 rounded-lg group-hover:bg-teal-200 transition-colors">
+                                <svg class="h-6 w-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6 4h6">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 group-hover:text-teal-600 transition-colors">Purchase
+                            Order</h3>
+                        <p class="text-gray-600 text-sm mt-1">Buat, kelola, dan terima PO</p>
+                    </a>
+
 
 
                     <a href="{{ route('admin.prediksi-stok') }}"
