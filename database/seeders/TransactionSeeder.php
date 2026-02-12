@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\StokBarang;
 use App\Models\Supplier;
 use App\Models\Transaction;
@@ -183,6 +184,277 @@ class TransactionSeeder extends Seeder
                         'keterangan' => $keterangan,
                         'tanggal' => $transactionDate,
                     ]);
+                }
+            }
+        }
+
+        $seedTopProducts = Product::query()
+            ->whereHas('suppliers')
+            ->orderBy('id')
+            ->limit(12)
+            ->get();
+
+        if ($seedTopProducts->isNotEmpty()) {
+            $criticalTargets = Product::query()
+                ->whereHas('suppliers')
+                ->whereDoesntHave('batches', function ($q) {
+                    $q->whereNotNull('purchase_id');
+                })
+                ->orderBy('id')
+                ->limit(3)
+                ->get();
+
+            if ($criticalTargets->isEmpty()) {
+                $criticalTargets = $seedTopProducts->take(3)->values();
+            }
+
+            $realisticTargets = $seedTopProducts->reject(function ($p) use ($criticalTargets) {
+                return $criticalTargets->contains('id', $p->id);
+            })->values();
+
+            $periodDays = 14;
+            $periodStart = Carbon::now()->subDays($periodDays - 1)->startOfDay();
+
+            foreach ($criticalTargets as $productIndex => $product) {
+                $dailySales = [];
+                for ($d = 0; $d < $periodDays; $d++) {
+                    $dailySales[] = 4 + (($d + (int) $product->id + $productIndex) % 3);
+                }
+
+                $targetRemaining = 2;
+                $initialQty = array_sum($dailySales) + $targetRemaining;
+
+                $receiveAt = $periodStart->copy()->setTime(8, 30, 0)->addMinutes($productIndex * 7);
+                $freshProduct = Product::find($product->id);
+                if ($freshProduct) {
+                    if (Schema::hasTable('product_batches')) {
+                        ProductBatch::where('product_id', $freshProduct->id)->delete();
+                    }
+
+                    Product::whereKey($freshProduct->id)->update(['stok' => $initialQty]);
+                    $freshProduct->refresh();
+                }
+
+                $keteranganMasuk = 'Restock Demo - DEMO-CRIT-P'.$product->id;
+                $existsMasuk = StokBarang::where('product_id', $product->id)
+                    ->where('tipe', 'masuk')
+                    ->where('keterangan', $keteranganMasuk)
+                    ->exists();
+
+                if (! $existsMasuk) {
+                    StokBarang::create([
+                        'product_id' => $product->id,
+                        'tipe' => 'masuk',
+                        'jumlah' => $initialQty,
+                        'keterangan' => $keteranganMasuk,
+                        'tanggal' => $receiveAt,
+                    ]);
+                }
+
+                for ($d = 0; $d < $periodDays; $d++) {
+                    $transactionDate = $periodStart->copy()->addDays($d)->setTime(12, ($d * 11) % 60, 0);
+                    $kodeTransaksi = 'DEMO-CRIT-'.$product->id.'-'.$transactionDate->format('Ymd');
+                    $qtySold = (int) $dailySales[$d];
+
+                    $customer = $customers[($d + $productIndex) % $customersCount];
+                    $hargaSatuan = (float) $product->harga;
+                    $subtotal = $hargaSatuan * $qtySold;
+
+                    $transaction = Transaction::updateOrCreate(
+                        ['kode_transaksi' => $kodeTransaksi],
+                        [
+                            'user_id' => $customer->id,
+                            'tanggal_transaksi' => $transactionDate,
+                            'total_harga' => $subtotal,
+                            'ongkir' => 0,
+                            'total_bayar' => $subtotal,
+                            'metode_pembayaran' => 'cash',
+                            'tipe_pengiriman' => 'pickup',
+                            'status_pembayaran' => 'paid',
+                            'status_pengiriman' => 'selesai',
+                            'alamat_pengiriman' => 'Ambil di Toko',
+                            'resi_pengiriman' => null,
+                        ]
+                    );
+
+                    DB::table('transactions')
+                        ->where('id', $transaction->id)
+                        ->update([
+                            'created_at' => $transactionDate,
+                            'updated_at' => $transactionDate,
+                        ]);
+
+                    $detail = TransactionDetail::updateOrCreate(
+                        [
+                            'transaction_id' => $transaction->id,
+                            'product_id' => $product->id,
+                        ],
+                        [
+                            'qty' => $qtySold,
+                            'harga_satuan' => $hargaSatuan,
+                            'subtotal' => $subtotal,
+                        ]
+                    );
+
+                    DB::table('transaction_details')
+                        ->where('id', $detail->id)
+                        ->update([
+                            'created_at' => $transactionDate,
+                            'updated_at' => $transactionDate,
+                        ]);
+
+                    $freshProduct = Product::find($product->id);
+                    if ($freshProduct) {
+                        $available = $freshProduct->availableStock($transactionDate);
+                        if ($available < $qtySold) {
+                            $delta = $qtySold - $available;
+                            $freshProduct->receiveManualStock($delta + 5, null, $transactionDate->copy()->subMinutes(5));
+                        }
+
+                        $freshProduct->consumeStock($qtySold, $transactionDate);
+                    }
+
+                    $keterangan = 'Penjualan - '.$kodeTransaksi;
+                    $exists = StokBarang::where('product_id', $product->id)
+                        ->where('tipe', 'keluar')
+                        ->where('keterangan', $keterangan)
+                        ->exists();
+
+                    if (! $exists) {
+                        StokBarang::create([
+                            'product_id' => $product->id,
+                            'tipe' => 'keluar',
+                            'jumlah' => $qtySold,
+                            'keterangan' => $keterangan,
+                            'tanggal' => $transactionDate,
+                        ]);
+                    }
+                }
+            }
+
+            $transactionsPerDay = 4;
+            for ($d = 0; $d < $periodDays; $d++) {
+                for ($t = 0; $t < $transactionsPerDay; $t++) {
+                    $transactionDate = $periodStart->copy()
+                        ->addDays($d)
+                        ->setTime(9 + ($t % 9), (($d * 13) + ($t * 7)) % 60, 0);
+
+                    $kodeTransaksi = 'DEMO-REAL-'.$transactionDate->format('Ymd').'-'.str_pad((string) ($t + 1), 2, '0', STR_PAD_LEFT);
+                    $customer = $customers[($d + $t) % $customersCount];
+
+                    $items = [];
+                    $totalHarga = 0.0;
+
+                    $itemCount = 1 + (($d + $t) % 3);
+                    for ($i = 0; $i < $itemCount; $i++) {
+                        $candidate = $realisticTargets->isNotEmpty()
+                            ? $realisticTargets[(($d * 5) + ($t * 3) + ($i * 7)) % max(1, $realisticTargets->count())]
+                            : $seedTopProducts[(($d * 5) + ($t * 3) + ($i * 7)) % $seedTopProducts->count()];
+
+                        $freshCandidate = Product::find($candidate->id);
+                        if (! $freshCandidate) {
+                            continue;
+                        }
+
+                        $qtyWanted = 1 + (($d + $t + $i) % 4);
+                        $available = $freshCandidate->availableStock($transactionDate);
+                        if ($available <= 0) {
+                            continue;
+                        }
+
+                        $qty = min($qtyWanted, $available);
+                        if ($qty <= 0) {
+                            continue;
+                        }
+
+                        $hargaSatuan = (float) $freshCandidate->harga;
+                        $subtotal = $hargaSatuan * $qty;
+
+                        $items[] = [
+                            'product_id' => $freshCandidate->id,
+                            'qty' => $qty,
+                            'harga_satuan' => $hargaSatuan,
+                            'subtotal' => $subtotal,
+                        ];
+
+                        $totalHarga += $subtotal;
+                    }
+
+                    if ($totalHarga <= 0 || $items === []) {
+                        continue;
+                    }
+
+                    $transaction = Transaction::updateOrCreate(
+                        ['kode_transaksi' => $kodeTransaksi],
+                        [
+                            'user_id' => $customer->id,
+                            'tanggal_transaksi' => $transactionDate,
+                            'total_harga' => $totalHarga,
+                            'ongkir' => 0,
+                            'total_bayar' => $totalHarga,
+                            'metode_pembayaran' => 'cash',
+                            'tipe_pengiriman' => 'pickup',
+                            'status_pembayaran' => 'paid',
+                            'status_pengiriman' => 'selesai',
+                            'alamat_pengiriman' => 'Ambil di Toko',
+                            'resi_pengiriman' => null,
+                        ]
+                    );
+
+                    DB::table('transactions')
+                        ->where('id', $transaction->id)
+                        ->update([
+                            'created_at' => $transactionDate,
+                            'updated_at' => $transactionDate,
+                        ]);
+
+                    foreach ($items as $item) {
+                        $detail = TransactionDetail::updateOrCreate(
+                            [
+                                'transaction_id' => $transaction->id,
+                                'product_id' => $item['product_id'],
+                            ],
+                            [
+                                'qty' => $item['qty'],
+                                'harga_satuan' => $item['harga_satuan'],
+                                'subtotal' => $item['subtotal'],
+                            ]
+                        );
+
+                        DB::table('transaction_details')
+                            ->where('id', $detail->id)
+                            ->update([
+                                'created_at' => $transactionDate,
+                                'updated_at' => $transactionDate,
+                            ]);
+
+                        $freshProduct = Product::find($item['product_id']);
+                        if ($freshProduct) {
+                            $available = $freshProduct->availableStock($transactionDate);
+                            if ($available < $item['qty']) {
+                                $delta = $item['qty'] - $available;
+                                $freshProduct->receiveManualStock($delta + 3, null, $transactionDate->copy()->subMinutes(3));
+                            }
+
+                            $freshProduct->consumeStock($item['qty'], $transactionDate);
+                        }
+
+                        $keterangan = 'Penjualan - '.$kodeTransaksi;
+                        $exists = StokBarang::where('product_id', $item['product_id'])
+                            ->where('tipe', 'keluar')
+                            ->where('keterangan', $keterangan)
+                            ->exists();
+
+                        if (! $exists) {
+                            StokBarang::create([
+                                'product_id' => $item['product_id'],
+                                'tipe' => 'keluar',
+                                'jumlah' => $item['qty'],
+                                'keterangan' => $keterangan,
+                                'tanggal' => $transactionDate,
+                            ]);
+                        }
+                    }
                 }
             }
         }

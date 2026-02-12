@@ -150,9 +150,9 @@ class ForecastService
     {
         $recommendations = $this->getRestockRecommendations();
 
-        $needsRestock = $recommendations->filter(fn ($r) => $r['needs_restock']);
-        $critical = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 8);
-        $warning = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 5 && $r['urgency_score'] < 8);
+        $needsRestock = $recommendations->filter(fn ($r) => ($r['suggested_qty'] ?? 0) > 0 && $r['best_supplier']);
+        $critical = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 9);
+        $warning = $recommendations->filter(fn ($r) => $r['urgency_score'] >= 5 && $r['urgency_score'] < 9);
 
         return [
             'total_products' => $recommendations->count(),
