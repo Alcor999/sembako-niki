@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('purchases', function (Blueprint $table) {
             $table->id();
             $table->foreignId('supplier_id')->constrained()->onDelete('cascade');
-            $table->string('no_po')->unique();
+            $table->string('no_po', 191)->unique();
             $table->dateTime('tanggal_po');
             $table->dateTime('tanggal_terima')->nullable();
             $table->decimal('total', 15, 2)->default(0);
