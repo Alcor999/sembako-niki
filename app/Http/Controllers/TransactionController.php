@@ -36,6 +36,10 @@ class TransactionController extends Controller
 
     public function updateStatus(Request $request, Transaction $transaction)
     {
+        if ($transaction->tipe_pengiriman === 'pickup') {
+            return redirect()->back()->with('error', 'Pesanan pickup tidak memiliki status pengiriman');
+        }
+
         $request->validate([
             'status_pengiriman' => 'required|in:menunggu,dikemas,dikirim,selesai',
             'resi_pengiriman' => 'nullable|string|max:100',
