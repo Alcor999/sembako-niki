@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Product;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class AdditionalProductSeeder extends Seeder
 {
@@ -363,5 +364,9 @@ class AdditionalProductSeeder extends Seeder
         foreach ($products as $product) {
             Product::create($product);
         }
+
+        DB::table('products')
+            ->whereIn('satuan', ['gr', 'gram', 'Gram', 'GRAM'])
+            ->update(['satuan' => 'pcs']);
     }
 }
